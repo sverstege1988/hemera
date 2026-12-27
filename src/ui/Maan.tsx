@@ -3,7 +3,7 @@ import type { Chart } from '../core/chart';
 import { houseOf } from '../core/chart';
 import { lunation, type MoonPoint } from '../core/moon';
 import { SIGNS, SIGN_GLYPH, fmtLon } from '../core/zodiac';
-import { PLACES, MOON_PHASE, MOON_HIDDEN, PHASE_CLASSIC, PHASE_MODERN, WEEKDAYS } from '../texts/nl';
+import { placeFull, MOON_PHASE, MOON_HIDDEN, PHASE_CLASSIC, PHASE_MODERN, WEEKDAYS } from '../texts/nl';
 import { fmtShort, span } from '../report';
 import { clock, parts } from '../core/tz';
 import { Card, Eyebrow, Row, Src } from './common';
@@ -29,7 +29,7 @@ export function Maan({ chart, now, tz, modern }: { chart: Chart; now: Date; tz: 
   const memo = useMemo(() => lunation(now), [Math.floor(now.getTime() / 600000)]);
   const L = now.getTime() >= memo.nextNew.at.getTime() ? lunation(now) : memo;
   const phaseName = MOON_PHASE(L.angle), Phase = phaseName.charAt(0).toUpperCase() + phaseName.slice(1);
-  const topic = (l: number) => { const h = houseOf(chart, l); return h ? PLACES[h - 1].topic : null; };
+  const topic = (l: number) => { const h = houseOf(chart, l); return h ? placeFull(h) : null; };
   const house = (l: number) => { const h = houseOf(chart, l); return h ? `, je ${h}e plaats` : ''; };
   const dateOf = (d: Date) => `${WEEKDAYS[parts(d, tz).weekday].toLowerCase()} ${fmtShort(d, tz)}, ${clock(d, tz)}`;
   const moments: [string, MoonPoint][] = [['Nieuwe Maan', L.newMoon], ['Eerste kwartier', L.firstQuarter], ['Volle Maan', L.fullMoon], ['Laatste kwartier', L.lastQuarter], ['Volgende Nieuwe Maan', L.nextNew]];

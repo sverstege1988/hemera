@@ -12,21 +12,28 @@ export const GLYPH: Record<Body, string> = {
   uranus: '♅\uFE0E', neptune: '♆\uFE0E', pluto: '♇\uFE0E',
 };
 
-/** De twaalf plaatsen: Griekse naam, klassiek onderwerp, en het onderwerp in gewone taal. */
-export const PLACES: { greek: string; classic: string; topic: string }[] = [
+/**
+ * De twaalf plaatsen: Griekse naam, klassiek onderwerp, en het onderwerp in gewone taal.
+ * `topic` wordt in zinnen geplakt ('Pas op rond ...') en doet daarom geen aannames over iemands leven;
+ * `full` is de volledige omschrijving voor plekken waar de plaats wordt uitgelegd.
+ */
+export const PLACES: { greek: string; classic: string; topic: string; full?: string }[] = [
   { greek: 'Horoskopos', classic: 'leven, lichaam', topic: 'je eigen optreden en hoe je overkomt' },
   { greek: 'Poort van Hades', classic: 'bezit', topic: 'geld en bezit' },
   { greek: 'Godin', classic: 'broers, zussen', topic: 'contact, berichten en korte ritten' },
   { greek: 'Onderaards', classic: 'ouders, huis', topic: 'thuis en familie' },
-  { greek: 'Goede Fortuin', classic: 'kinderen, genoegen', topic: 'plezier en creativiteit' },
+  { greek: 'Goede Fortuin', classic: 'kinderen, genoegen', topic: 'plezier en wat je maakt', full: 'kinderen, plezier en wat je maakt' },
   { greek: 'Slechte Fortuin', classic: 'ziekte, arbeid', topic: 'gezondheid en dagelijks werk' },
-  { greek: 'Ondergang', classic: 'huwelijk', topic: 'je relatie en samenwerking' },
+  { greek: 'Ondergang', classic: 'huwelijk', topic: 'een partner of vaste relatie', full: 'een vaste partner en het huwelijk' },
   { greek: 'Lui', classic: 'dood, erfenis', topic: 'gedeeld geld en losse eindjes' },
   { greek: 'God', classic: 'reizen, wijsheid', topic: 'reizen, studie en overtuiging' },
   { greek: 'Midhemel', classic: 'daden, aanzien', topic: 'werk en aanzien' },
   { greek: 'Goede Daimon', classic: 'vrienden', topic: 'vrienden en plannen' },
   { greek: 'Slechte Daimon', classic: 'verborgen zaken', topic: 'rust en wat je voor jezelf houdt' },
 ];
+
+/** Volledige omschrijving van een plaats, voor uitleg. */
+export const placeFull = (h: number) => PLACES[h - 1].full ?? PLACES[h - 1].topic;
 
 /** Onderwerp van een planeet zelf, gebruikt als er geen geboortetijd (en dus geen plaatsen) is. */
 export const NATURE: Record<Planet, string> = {

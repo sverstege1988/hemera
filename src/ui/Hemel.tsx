@@ -4,7 +4,7 @@ import { houseOf } from '../core/chart';
 import { PLANETS, OUTER, type Body, lon, speed, DAY } from '../core/astro';
 import { findAspects, type Aspect } from '../core/aspects';
 import { SIGNS, SIGN_GLYPH, fmtLon, signOf } from '../core/zodiac';
-import { NAME, GLYPH, PLACES } from '../texts/nl';
+import { NAME, GLYPH, placeFull } from '../texts/nl';
 import { fmtDate, timingLine } from '../report';
 import { natalTargets as targetsOf } from '../core/day';
 import { Card, Fold, Bar, Orb } from './common';
@@ -141,7 +141,7 @@ export function Hemel({ chart, s }: { chart: Chart; s: State }) {
             <span className="col">
               <strong>{NAME[sel.id]} {sel.natal ? 'bij je geboorte' : 'nu'}</strong>
               <span className="mute">{fmtLon(selDot.lon)}{!sel.natal && sel.id !== 'sun' && sel.id !== 'moon' && speed(sel.id, date) < 0 ? ' · loopt terug' : ''}</span>
-              {houseOf(chart, selDot.lon) && <span className="mute">{houseOf(chart, selDot.lon)}e plaats: {PLACES[houseOf(chart, selDot.lon)! - 1].topic}</span>}
+              {houseOf(chart, selDot.lon) && <span className="mute">{houseOf(chart, selDot.lon)}e plaats: {placeFull(houseOf(chart, selDot.lon)!)}</span>}
             </span>
             <button className="link" onClick={() => setSel(null)}>Sluit</button>
           </div>

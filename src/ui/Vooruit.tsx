@@ -5,7 +5,7 @@ import { monthAhead, yearAhead, type LongEvent, type MonthView } from '../core/l
 import { profection, releasing } from '../core/timelords';
 import type { FactOptions } from '../core/day';
 import { SIGNS, RULER, signOf } from '../core/zodiac';
-import { NAME, THE, THE_CAP, PLACES, NATURE, WEEKDAYS, MEANS, SOURCES } from '../texts/nl';
+import { NAME, THE, THE_CAP, PLACES, placeFull, NATURE, WEEKDAYS, MEANS, SOURCES } from '../texts/nl';
 import { fmtShort, span } from '../report';
 import { parts } from '../core/tz';
 import { Card, Eyebrow, Fold, Row, Src } from './common';
@@ -15,7 +15,7 @@ export const topic = (h: number | null, sign: number) => (h ? PLACES[h - 1].topi
 const tone = (q: LongEvent['quality']) => (q === 'good' ? 'gold' : q === 'bad' ? 'warn' : 'mute');
 export const fmtY = (d: Date, tz: string) => `${fmtShort(d, tz)} ${parts(d, tz).y}`;
 
-function EventList({ events, now, tz, withYear }: { events: LongEvent[]; now: Date; tz: string; withYear?: boolean }) {
+export function EventList({ events, now, tz, withYear }: { events: LongEvent[]; now: Date; tz: string; withYear?: boolean }) {
   if (events.length === 0) return <p className="mute">Geen bijzondere momenten in deze periode.</p>;
   return (
     <>
@@ -42,7 +42,7 @@ export function lordLine(c: Chart, p: keyof Chart['lons']): string {
   const h = houseOf(c, c.lons[p]);
   const strength = c.score[p] >= 4 ? 'staat in je radix sterk' : c.score[p] <= -4 ? 'staat in je radix zwak' : 'staat in je radix gemiddeld';
   const sect = c.timeKnown ? (p === c.sectBenefic ? ' en is je grootste weldoener' : p === c.contraryMalefic ? ' en is voor jou de lastigste planeet' : p === c.sectMalefic ? ' en werkt bij jou milder dan gewoonlijk' : '') : '';
-  return `${THE_CAP(p)} (${MEANS[p]}) ${strength}${d.length ? ` (${d.join(', ')})` : ''}${sect}${h ? `, in je ${h}e plaats: ${PLACES[h - 1].topic}` : ''}.`;
+  return `${THE_CAP(p)} (${MEANS[p]}) ${strength}${d.length ? ` (${d.join(', ')})` : ''}${sect}${h ? `, in je ${h}e plaats: ${placeFull(h)}` : ''}.`;
 }
 
 export function Maand({ chart, loc, now, days, onPick }: { chart: Chart; loc: FactOptions; now: Date; days: MonthView['days']; onPick: (offset: number) => void }) {

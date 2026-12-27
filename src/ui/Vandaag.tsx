@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Chart } from '../core/chart';
 import { dayFacts, dayScores, type Item } from '../core/day';
 import { buildReport, timingLine, fmtShort } from '../report';
@@ -13,6 +13,7 @@ import { setState, type State, type Feedback } from '../store';
 import { Maand, Jaar } from './Vooruit';
 import { Maan } from './Maan';
 import { Jaren } from './Jaren';
+import { Liefde } from './Liefde';
 
 type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
 
@@ -22,7 +23,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const now = useNow();
   // De gekozen dag wordt als datum onthouden, zodat hij bij middernacht niet ongemerkt een dag opschuift.
   const [pick, setPick] = useState<string | null>(null);
-  const [view, setView] = useState<'dag' | 'maand' | 'jaar' | 'jaren' | 'maan'>('dag');
+  const [view, setView] = useState<'dag' | 'maand' | 'jaar' | 'jaren' | 'maan' | 'liefde'>('dag');
   useEffect(() => { setPick(null); setView('dag'); }, [p.id]);
 
   const days = useMemo(() => dayScores(chart, now, loc, 30), [chart, dayKey(now, loc.tz), loc.lat, loc.lng, loc.tz]);
@@ -77,14 +78,18 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const fb = s.feedback[p.id] ?? {}, counts = Object.values(fb);
   const rate = (v: Feedback) => setState((st) => ({ feedback: { ...st.feedback, [p.id]: { ...(st.feedback[p.id] ?? {}), [f.key]: v } } }));
 
+  // De rij is breder dan het scherm: schuif de gekozen knop in beeld.
+  const segRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { segRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }, [view]);
   const seg = (
-    <div className="seg five" role="group" aria-label="Periode">
-      {(['dag', 'maand', 'jaar', 'jaren', 'maan'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : v === 'jaren' ? 'Jaren' : 'Maan'}</button>)}
+    <div className="seg scroll" role="group" aria-label="Onderdeel" ref={segRef}>
+      {(['dag', 'maand', 'jaar', 'jaren', 'maan', 'liefde'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : v === 'jaren' ? 'Jaren' : v === 'maan' ? 'Maan' : 'Liefde'}</button>)}
     </div>
   );
   if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'jaar') return <>{seg}<Jaar chart={chart} now={now} /></>;
   if (view === 'jaren') return <>{seg}<Jaren chart={chart} now={now} /></>;
+  if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} /></>;
   if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
 
   return (
