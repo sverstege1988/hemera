@@ -1,0 +1,192 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { Chart } from '../core/chart';
+import { dayFacts, dayScores, type Item } from '../core/day';
+import { buildReport, timingLine, fmtShort } from '../report';
+import { clock, parts, dayKey } from '../core/tz';
+import { SIGNS, signOf } from '../core/zodiac';
+import { THE, THE_CAP, PLACES, NATURE, DAY_OF, WEEKDAYS, MOON_PHASE, SOURCES } from '../texts/nl';
+import { DAY_RULER } from '../core/hours';
+import { Card, Eyebrow, Fold, Src, Bar, useNow } from './common';
+import { setState, type State, type Feedback } from '../store';
+import { Maand, Jaar } from './Vooruit';
+
+type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
+
+export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: string) => void }) {
+  const p = chart.profile;
+  const loc = s.here ?? { lat: p.lat, lng: p.lng, tz: p.tz };
+  const now = useNow();
+  // De gekozen dag wordt als datum onthouden, zodat hij bij middernacht niet ongemerkt een dag opschuift.
+  const [pick, setPick] = useState<string | null>(null);
+  const [view, setView] = useState<'dag' | 'maand' | 'jaar'>('dag');
+  useEffect(() => { setPick(null); setView('dag'); }, [p.id]);
+
+  const days = useMemo(() => dayScores(chart, now, loc, 30), [chart, dayKey(now, loc.tz), loc.lat, loc.lng, loc.tz]);
+  const week = days.slice(0, 7);
+  const found = pick === null ? 0 : days.findIndex((d) => dayKey(d.date, loc.tz) === pick);
+  const offset = found < 0 ? 0 : found;
+  const setOffset = (i: number) => setPick(i === 0 ? null : dayKey(days[i].date, loc.tz));
+  const moment = offset === 0 ? now : days[offset].date;
+  const f = useMemo(() => dayFacts(chart, moment, { ...loc, timing: true, modern: s.modern }), [chart, moment.getTime(), s.modern, loc.lat, loc.lng, loc.tz]);
+  // Voor een andere dag tellen alle uren vanaf zonsopkomst; voor vandaag alleen wat nog komt.
+  const r = buildReport(f, offset === 0 ? moment : f.hours?.sunrise ?? moment);
+  const wd = f.hours ? DAY_RULER.indexOf(f.hours.dayRuler) : parts(moment, loc.tz).weekday;
+
+  const [reading, setReading] = useState<Reading | null>(null);
+  useEffect(() => {
+    let live = true; setReading(null);
+    if (!s.aiReading || offset !== 0 || !p.readingCode) return;
+    (async () => {
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}reports/${f.key}.json`, { cache: 'no-cache' });
+        if (!res.ok) return;
+        const data = (await res.json()) as Reading;
+        if (live && data.profile === p.readingCode && Array.isArray(data.paragraphs)) setReading(data);
+      } catch { /* geen verbinding of geen lezing: het rapport uit vaste regels volstaat */ }
+    })();
+    return () => { live = false; };
+  }, [f.key, s.aiReading, offset, p.id, p.readingCode]);
+
+  const maxAbs = Math.max(0.6, ...week.map((d) => Math.abs(d.score)));
+  const best = week.reduce((a, b) => (b.score > a.score ? b : a)), worst = week.reduce((a, b) => (b.score < a.score ? b : a));
+  const yearTopic = f.prof.yearHouse ? PLACES[f.prof.yearHouse - 1].topic : NATURE[f.prof.yearLord];
+  const fb = s.feedback[p.id] ?? {}, counts = Object.values(fb);
+  const rate = (v: Feedback) => setState((st) => ({ feedback: { ...st.feedback, [p.id]: { ...(st.feedback[p.id] ?? {}), [f.key]: v } } }));
+  const upcoming = f.marks.filter((m) => offset !== 0 || m.end.getTime() > moment.getTime()).slice(0, 5);
+
+  const seg = (
+    <div className="seg three" role="group" aria-label="Periode">
+      {(['dag', 'maand', 'jaar'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : 'Jaar'}</button>)}
+    </div>
+  );
+  if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
+  if (view === 'jaar') return <>{seg}<Jaar chart={chart} now={now} /></>;
+
+  return (
+    <>
+      {seg}
+      <header className="head">
+        <Eyebrow>{r.dateLine} · {DAY_OF[wd]}</Eyebrow>
+        <h1>{r.headline}</h1>
+        <p className="mute">{r.sub}</p>
+        {offset !== 0 && <button className="link" onClick={() => setOffset(0)}>Terug naar vandaag</button>}
+      </header>
+
+      <Card tone="gold">
+        <Eyebrow>{offset === 0 ? 'Vandaag in het kort' : 'Deze dag in het kort'} · {r.verdictLabel}</Eyebrow>
+        <div className="kort"><span className="gold">Gunstig voor</span><span>{r.goodFor}</span></div>
+        <div className="kort"><span className="warn">Pas op met</span><span>{r.watchOut}</span></div>
+        <div className="kort"><span className="gold">Beste moment</span><span>{r.bestMoment}</span></div>
+        {r.theseWeeks && <div className="kort"><span className="mute">Achtergrond</span><span>{r.theseWeeks}</span></div>}
+      </Card>
+
+      {reading && (
+        <Card>
+          <Eyebrow>Ochtendlezing</Eyebrow>
+          {reading.title && <p className="lead">{reading.title}</p>}
+          {reading.paragraphs.map((t, i) => <p key={i}>{t}</p>)}
+          <Src>Geschreven door Claude{reading.generatedAt ? ` om ${clock(new Date(reading.generatedAt), loc.tz)}` : ''}, op basis van de regels hieronder.</Src>
+        </Card>
+      )}
+
+      <section className="stack">
+        <h2>Deze week</h2>
+        <Card>
+          <div className="week" role="group" aria-label="Zeven dagen vooruit">
+            {week.map((d, i) => {
+              const h = Math.max(6, Math.round((Math.abs(d.score) / maxAbs) * 44));
+              const tone = d.verdict === 'rustig' ? 'mute' : d.score >= 0 ? 'gold' : 'warn';
+              return (
+                <button key={i} className={`weekday ${i === offset ? 'on' : ''}`} onClick={() => setOffset(i)} aria-pressed={i === offset}
+                  aria-label={`${WEEKDAYS[parts(d.date, loc.tz).weekday]} ${fmtShort(d.date, loc.tz)}: ${d.verdict}`}>
+                  <span className="weekbar"><span className={tone} style={{ height: h }} /></span>
+                  <span className="weekname">{i === 0 ? 'nu' : WEEKDAYS[parts(d.date, loc.tz).weekday].slice(0, 2).toLowerCase()}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mute small">
+            {best.verdict === 'gunstig' ? `Sterkste dag: ${WEEKDAYS[parts(best.date, loc.tz).weekday].toLowerCase()} ${fmtShort(best.date, loc.tz)}${best.topic ? `, voor ${best.topic}` : ''}. ` : 'Geen uitgesproken sterke dag deze week. '}
+            {worst.verdict === 'lastig' ? `Lastigste dag: ${WEEKDAYS[parts(worst.date, loc.tz).weekday].toLowerCase()} ${fmtShort(worst.date, loc.tz)}.` : ''}
+            {' '}Tik op een dag om hem te bekijken.
+          </p>
+        </Card>
+      </section>
+
+      {upcoming.length > 0 && (
+        <section className="stack">
+          <h2>Gunstige en ongunstige uren</h2>
+          <Card>
+            {upcoming.map((m, i) => (
+              <div className="hour" key={i}>
+                <span className="num">{clock(m.start, loc.tz)} – {clock(m.end, loc.tz)}</span>
+                <span className="col"><strong className={m.label === 'Best' || m.label === 'Goed' ? 'gold' : 'warn'}>{m.label}</strong><span className="mute">{m.note}</span></span>
+              </div>
+            ))}
+            <Src>{SOURCES.hours}{s.here ? '' : ` · berekend voor ${p.place}`}</Src>
+          </Card>
+        </section>
+      )}
+
+      <section className="stack">
+        <h2>Waar dit op gebaseerd is</h2>
+        <p className="mute">Tik op een regel voor de uitleg, de sterkte en de bron.</p>
+        <Fold title={`Dit jaar draait om ${yearTopic}`}>
+          <p className="mute">Je bent {f.prof.age}. Elk levensjaar schuift één teken op; dit jaar valt op {SIGNS[f.prof.yearSign]}{f.prof.yearHouse ? `, je ${f.prof.yearHouse}e plaats` : ''}. {THE_CAP(f.prof.yearLord)} bestuurt dat teken en is dus de planeet van je jaar, tot {fmtShort(f.prof.yearEnd, p.tz)}. Deze maand ({fmtShort(f.prof.monthStart, p.tz)} – {fmtShort(f.prof.monthEnd, p.tz)}) ligt de nadruk op {f.prof.monthHouse ? PLACES[f.prof.monthHouse - 1].topic : NATURE[f.prof.monthLord]}, met {THE(f.prof.monthLord)} als planeet van de maand.</p>
+          <Src>{SOURCES.profection}</Src>
+        </Fold>
+        {f.items.map((it) => <ItemFold key={it.key} it={it} now={moment} />)}
+        <p className="mute small">De Maan: {SIGNS[signOf(f.moon.lon)]}, {MOON_PHASE(f.moon.phase)}.</p>
+      </section>
+
+      {s.modern && (
+        <section className="stack">
+          <h2>Moderne laag</h2>
+          <Card tone="mod">
+            <Eyebrow tone="mod">Moderne astrologie · staat los van het oordeel hierboven</Eyebrow>
+            {f.modern.length === 0 && <p>Vandaag raken Uranus, Neptunus en Pluto geen van je geboortestanden nauw.</p>}
+            {f.modern.map((m, i) => (
+              <div className="moditem" key={i}>
+                <strong>{m.title} {m.exact && <span className="mod small">exact</span>}</strong>
+                <p className="mute">{m.text}</p>
+              </div>
+            ))}
+            <Src>Uranus, Neptunus en Pluto, met een marge van 2 graden. Aan of uit via Instellingen.</Src>
+          </Card>
+        </section>
+      )}
+
+      {offset === 0 && (
+        <Card>
+          <Eyebrow>Klopte het rapport van vandaag?</Eyebrow>
+          <div className="btnrow">
+            {(['ja', 'deels', 'nee'] as Feedback[]).map((v) => (
+              <button key={v} className={`btn ${fb[f.key] === v ? 'on' : ''}`} aria-pressed={fb[f.key] === v} onClick={() => rate(v)}>{v === 'ja' ? 'Ja' : v === 'deels' ? 'Deels' : 'Nee'}</button>
+            ))}
+          </div>
+          <p className="mute small">
+            {counts.length === 0 ? 'Vul dit aan het eind van de dag in. Zo zie je zelf of de traditie voor jou klopt.'
+              : `Tot nu toe: ${counts.filter((x) => x === 'ja').length} keer ja, ${counts.filter((x) => x === 'deels').length} keer deels, ${counts.filter((x) => x === 'nee').length} keer nee, over ${counts.length} ${counts.length === 1 ? 'dag' : 'dagen'}.`}
+          </p>
+        </Card>
+      )}
+
+      <button className="btn wide" onClick={() => go('radix')}>Bekijk mijn geboortehoroscoop</button>
+      <p className="mute small">Dit is astrologische overlevering: geen bewezen voorspelling en geen medisch, financieel of juridisch advies.</p>
+    </>
+  );
+}
+
+function ItemFold({ it, now }: { it: Item; now: Date }) {
+  const tone = it.quality === 'good' ? 'gold' : it.quality === 'bad' ? 'warn' : 'mute';
+  const t = timingLine(it, now);
+  return (
+    <Fold title={<><span className={`dot ${tone}`} aria-hidden="true" />{it.plain}</>}>
+      {it.strength !== undefined && <Bar value={it.strength} tone={tone} />}
+      {t && <p className="small">{t}</p>}
+      {it.background && <p className="small mute">Achtergrond van deze weken, niet alleen van vandaag.</p>}
+      <p className="mute">{it.why}</p>
+      <Src>{it.source}</Src>
+    </Fold>
+  );
+}
