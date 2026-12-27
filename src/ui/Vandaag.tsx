@@ -12,6 +12,7 @@ import { Card, Eyebrow, Fold, Src, Bar, useNow } from './common';
 import { setState, type State, type Feedback } from '../store';
 import { Maand, Jaar } from './Vooruit';
 import { Maan } from './Maan';
+import { Jaren } from './Jaren';
 
 type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
 
@@ -21,7 +22,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const now = useNow();
   // De gekozen dag wordt als datum onthouden, zodat hij bij middernacht niet ongemerkt een dag opschuift.
   const [pick, setPick] = useState<string | null>(null);
-  const [view, setView] = useState<'dag' | 'maand' | 'jaar' | 'maan'>('dag');
+  const [view, setView] = useState<'dag' | 'maand' | 'jaar' | 'jaren' | 'maan'>('dag');
   useEffect(() => { setPick(null); setView('dag'); }, [p.id]);
 
   const days = useMemo(() => dayScores(chart, now, loc, 30), [chart, dayKey(now, loc.tz), loc.lat, loc.lng, loc.tz]);
@@ -77,12 +78,13 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const rate = (v: Feedback) => setState((st) => ({ feedback: { ...st.feedback, [p.id]: { ...(st.feedback[p.id] ?? {}), [f.key]: v } } }));
 
   const seg = (
-    <div className="seg four" role="group" aria-label="Periode">
-      {(['dag', 'maand', 'jaar', 'maan'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : 'Maan'}</button>)}
+    <div className="seg five" role="group" aria-label="Periode">
+      {(['dag', 'maand', 'jaar', 'jaren', 'maan'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : v === 'jaren' ? 'Jaren' : 'Maan'}</button>)}
     </div>
   );
   if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'jaar') return <>{seg}<Jaar chart={chart} now={now} /></>;
+  if (view === 'jaren') return <>{seg}<Jaren chart={chart} now={now} /></>;
   if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
 
   return (

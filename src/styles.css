@@ -108,3 +108,6 @@ button.stand[aria-pressed='true'] strong { color: var(--gold); }
 .cyclebar { position: relative; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; } .cyclefill { height: 100%; background: var(--gold); }
 .cycletick { position: absolute; top: 0; width: 1px; height: 100%; background: var(--bg); }
 .cyclelabels { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--mute); }
+.seg.five { grid-template-columns: repeat(5, minmax(0, 1fr)); } .seg.five button { font-size: 14.5px; padding: 4px 2px; }
+.yeartitle { font-family: var(--disp); font-size: 19px; line-height: 1.25; } .chip.gold { color: var(--gold); } .chip.warn { color: var(--warn); }
+.yevent { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }

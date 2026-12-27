@@ -11,9 +11,9 @@ import { parts } from '../core/tz';
 import { Card, Eyebrow, Fold, Row, Src } from './common';
 
 const DIGN_NL: Record<string, string> = { domicilie: 'eigen huis', verhoging: 'verhoging', tripliciteit: 'tripliciteit', termen: 'eigen termen', decaan: 'eigen decaan', ballingschap: 'ballingschap', val: 'in val' };
-const topic = (h: number | null, sign: number) => (h ? PLACES[h - 1].topic : NATURE[RULER[sign]]);
+export const topic = (h: number | null, sign: number) => (h ? PLACES[h - 1].topic : NATURE[RULER[sign]]);
 const tone = (q: LongEvent['quality']) => (q === 'good' ? 'gold' : q === 'bad' ? 'warn' : 'mute');
-const fmtY = (d: Date, tz: string) => `${fmtShort(d, tz)} ${parts(d, tz).y}`;
+export const fmtY = (d: Date, tz: string) => `${fmtShort(d, tz)} ${parts(d, tz).y}`;
 
 function EventList({ events, now, tz, withYear }: { events: LongEvent[]; now: Date; tz: string; withYear?: boolean }) {
   if (events.length === 0) return <p className="mute">Geen bijzondere momenten in deze periode.</p>;
@@ -37,7 +37,7 @@ function EventList({ events, now, tz, withYear }: { events: LongEvent[]; now: Da
 }
 
 /** Hoe sterk de planeet van het jaar of de maand er in de radix voor staat, in één zin. */
-function lordLine(c: Chart, p: keyof Chart['lons']): string {
+export function lordLine(c: Chart, p: keyof Chart['lons']): string {
   const d = c.dign[p].map((x) => DIGN_NL[x]);
   const h = houseOf(c, c.lons[p]);
   const strength = c.score[p] >= 4 ? 'staat in je radix sterk' : c.score[p] <= -4 ? 'staat in je radix zwak' : 'staat in je radix gemiddeld';
