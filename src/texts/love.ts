@@ -65,37 +65,37 @@ export const VENUS_WITH: Record<'sun' | 'moon' | 'mercury' | 'jupiter' | 'saturn
 
 /** Je lust: Mars per element. Onomwonden geschreven: lust is lust. */
 export const MARS_ELEMENT = [
-  'Je lust is vuur. Zij slaat in één blik toe en wil dan nu, niet straks. Je houdt van de jacht, van veroveren en overweldigd worden, van seks die hijgt en lacht en niets inhoudt.',
-  'Je lust is aards en traag. Zij bouwt zich op in je lijf, in huid op huid, in geur en gewicht en warmte. Je wilt de tijd nemen, alles voelen, en doorgaan tot je verzadigd bent.',
-  'Je lust begint in je hoofd. Een zin, een blik die te lang duurt, een spel van aantrekken en ontwijken: daar word je opgewonden van. Je wilt verrast worden, en verveling dooft je sneller dan afwijzing.',
-  'Je lust komt uit de diepte. Zij is geen honger maar een stroom: je wilt opgaan in de ander, je laten meevoeren, je overgeven. Zonder gevoel blijft je lijf stil; met gevoel ken je geen grens.',
+  'Je lust is vuur. Eén blik en je staat in brand: je hart bonkt, je handen willen, en wachten voelt als pijn. Je wilt jagen en gevangen worden, grijpen en gegrepen worden. Je vrijt zoals je ademt als je rent: hijgend, gretig, met je hele lijf en zonder iets achter te houden. Na afloop wil je nog een keer.',
+  'Je lust is aards en diep. Zij kruipt langzaam omhoog door je lijf, van je huid naar je buik, tot je nergens anders meer aan kunt denken. Je wilt ruiken, proeven, gewicht voelen, warmte tegen warmte. Je neemt de tijd en je wilt alles: elke centimeter, elke zucht. Je houdt pas op als je helemaal verzadigd bent, en zelfs dan blijf je liggen.',
+  'Je lust begint in je hoofd en zakt dan als een vonk naar beneden. Een zin die blijft hangen, een blik die een seconde te lang duurt, een vinger die net niet aanraakt: daar loop je van vol. Je wilt gespeeld en uitgedaagd worden, geplaagd tot je het niet meer houdt. Fantasie is je brandstof; je vrijt met je verbeelding net zo hard als met je lijf.',
+  'Je lust komt uit de diepte, als een vloed. Zij is geen trek maar een honger van je hele wezen: je wilt verdrinken in de ander, opengaan, je laten nemen door wat je voelt. Als je je veilig weet, ken je geen grens en geen schaamte, en vrij je tot je niet meer weet waar jij ophoudt en de ander begint.',
 ];
 export const MARS_STATE = {
-  strong: 'Mars staat bij jou sterk: je weet wat je wilt en je gaat erop af, zonder je ervoor te schamen.',
-  weak: 'Mars staat bij jou zwak: de lust is er wel, maar zij blijft makkelijk binnen. Je hebt iemand nodig bij wie je durft te vragen.',
+  strong: 'Mars staat bij jou sterk: je weet precies wat je wilt, je gaat erop af en je schaamt je nergens voor. Je lust is een kracht waar je op kunt bouwen.',
+  weak: 'Mars staat bij jou zwak: de lust brandt wel, maar zij blijft vaak binnen. Bij iemand die je vertrouwt en die vraagt wat je wilt, komt zij los, en dan verrast zij jullie allebei.',
   plain: '',
 };
 
 /** Wat de planeet die je Lot van Eros bestuurt over je verlangen zegt. */
 export const EROS_LORD: Record<Planet, string> = {
-  sun: 'Je verlangt naar wie straalt, en naar zelf gezien worden.',
-  moon: 'Je verlangt naar geborgenheid en naar iemand bij wie je kunt thuiskomen.',
-  mercury: 'Je verlangt naar iemand met wie het nooit uitgepraat raakt.',
-  venus: 'Je verlangt naar schoonheid, tederheid en genot om het genot.',
-  mars: 'Je verlangt naar spanning, naar veroveren en naar wie je uitdaagt.',
-  jupiter: 'Je verlangt naar ruimte, naar iemand die je groter maakt.',
-  saturn: 'Je verlangt naar wat blijft, ook als het moeite kost om er te komen.',
+  sun: 'Je begeert wie straalt. Je wilt bewonderd worden en zelf bewonderen, en je raakt in vuur van iemand die de ruimte vult.',
+  moon: 'Je begeert geborgenheid. Het is de arm om je heen, de geur van iemand bij wie je thuis bent, die je lijf wakker maakt.',
+  mercury: 'Je begeert een geest. Iemand met wie het nooit uitgepraat raakt, die je verleidt met woorden en je met één zin kan laten blozen.',
+  venus: 'Je begeert schoonheid en genot om het genot. Tederheid, zachtheid, een lijf dat zich laat liefhebben: je kunt er niet genoeg van krijgen.',
+  mars: 'Je begeert spanning. Je wilt veroveren, uitgedaagd worden, voelen dat het erom gaat. Hoe meer weerstand, hoe heter het wordt.',
+  jupiter: 'Je begeert ruimte en overvloed. Iemand die je groter maakt, met wie alles kan en niets klein hoeft te blijven.',
+  saturn: 'Je begeert wat blijft. Je verlangen is traag en hardnekkig: het wacht, het houdt vol, en het brandt jaren later nog.',
 };
 
 /** Hoe een lopende planeet nu je verlangen raakt. Het doel staat in de zin, zodat twee regels nooit gelijk zijn. */
 const TARGET = { venus: 'je Venus', mars: 'je Mars', eros: 'je Lot van Eros' };
 const WHAT = { venus: 'je verlangen naar nabijheid', mars: 'je lust', eros: 'wat je begeert' };
 export function feelNow(mover: 'venus' | 'mars' | 'jupiter' | 'saturn', target: 'venus' | 'mars' | 'eros', hard: boolean, isReturn: boolean): string {
-  if (isReturn && mover === 'venus') return 'Venus is terug op haar eigen plek: je weet weer wat je wilt en wat je lekker vindt, en je trekt het naar je toe.';
-  if (isReturn && mover === 'mars') return 'Mars is terug op zijn eigen plek: je lust laadt zich opnieuw op. Fel, ongeduldig, en moeilijk te negeren.';
+  if (isReturn && mover === 'venus') return 'Venus is terug op haar eigen plek: je weet weer wat je wilt en wat je lekker vindt. Je voelt je mooi, je hebt zin, en je trekt het naar je toe.';
+  if (isReturn && mover === 'mars') return 'Mars is terug op zijn eigen plek: je lust laadt zich helemaal opnieuw op. Je voelt het in je hele lijf: fel, ongeduldig, niet te negeren.';
   const t = TARGET[target], w = WHAT[target];
-  if (mover === 'venus') return hard ? `Venus prikkelt ${t}: ${w} wordt wakker, en richt zich op iets dat net buiten bereik ligt. Het laat je niet met rust.` : `Venus streelt ${t}: ${w} krijgt zachtheid. Je voelt je begeerlijk en toenadering gaat vanzelf.`;
-  if (mover === 'mars') return hard ? `Mars zet ${t} in brand: ${w} wordt fel en ongeduldig. Hartstocht en ruzie liggen nu dicht bij elkaar.` : `Mars wakkert ${t} aan: ${w} staat aan. Je hebt zin, je durft, en het stroomt zonder te schuren.`;
-  if (mover === 'jupiter') return hard ? `Jupiter blaast ${t} op: ${w} wil alles en meer, en maat houden kost moeite.` : `Jupiter opent ${t}: ${w} krijgt ruimte en vertrouwen, en je gunt jezelf genot.`;
-  return hard ? `Saturnus drukt op ${t}: je voelt afstand, of een rem op ${w}. Dat gaat voorbij.` : `Saturnus maakt ${t} rustig: minder vuur, meer ernst en trouw in ${w}.`;
+  if (mover === 'venus') return hard ? `Venus prikkelt ${t}: ${w} wordt wakker en richt zich op iets dat net buiten bereik ligt. Het kriebelt, het trekt, en het laat je niet met rust.` : `Venus streelt ${t}: ${w} wordt zacht en warm. Je voelt je begeerlijk, je huid wil aangeraakt worden, en toenadering gaat vanzelf.`;
+  if (mover === 'mars') return hard ? `Mars zet ${t} in brand: ${w} wordt fel, ongeduldig en moeilijk te houden. Je wilt nu. Hartstocht en ruzie liggen dicht bij elkaar, en het een kan zo overslaan in het ander.` : `Mars wakkert ${t} aan: ${w} staat aan en je lijf weet het. Je hebt zin, je durft, je neemt het initiatief, en het stroomt zonder te schuren.`;
+  if (mover === 'jupiter') return hard ? `Jupiter blaast ${t} op: ${w} wil alles, en dan nog meer. Maat houden kost moeite, en eerlijk gezegd wil je dat ook niet.` : `Jupiter opent ${t}: ${w} krijgt ruimte en vertrouwen. Je gunt jezelf genot, royaal en zonder schuldgevoel.`;
+  return hard ? `Saturnus drukt op ${t}: je voelt afstand, of een rem op ${w}. Het vuur is er nog, maar het zit onder de as. Dat gaat voorbij.` : `Saturnus maakt ${t} rustig: minder vlam, meer gloed. Wat je voelt wordt ernstiger en trouwer.`;
 }

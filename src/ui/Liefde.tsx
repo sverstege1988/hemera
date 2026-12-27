@@ -13,12 +13,12 @@ import { EventList, fmtY } from './Vooruit';
 const RATE = { gunstig: 'staat er sterk voor', gemengd: 'staat er gemiddeld voor', zwaar: 'heeft bij jou tegenwind' };
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' en ' + xs[xs.length - 1]);
 const VM: Record<string, string> = {
-  '0': 'Venus en Mars staan bij jou in hetzelfde teken: wat je aantrekt en wat je opwindt vallen samen. Je ontvlamt snel en helemaal. De overlevering verbindt dit tweetal met hartstocht, en ook met onrust en rivaliteit in relaties.',
-  '60': 'Venus en Mars steunen elkaar: bij jou gaan tederheid en lust hand in hand. Je kunt begeren zonder te verscheuren. De overlevering noemt deze twee samen hartstochtelijk; het soepele aspect geldt als de mildere vorm.',
-  '120': 'Venus en Mars steunen elkaar: bij jou gaan tederheid en lust hand in hand. Je kunt begeren zonder te verscheuren. De overlevering noemt deze twee samen hartstochtelijk; het soepele aspect geldt als de mildere vorm.',
-  '90': 'Venus en Mars staan gespannen op elkaar: wat je liefhebt en wat je opwindt botsen, en juist die wrijving maakt het heet. De overlevering verbindt deze twee met hartstocht en met onrust in relaties; dit is de scherpere vorm.',
-  '180': 'Venus en Mars staan tegenover elkaar: je wordt heen en weer getrokken tussen tederheid en honger, en je zoekt in de ander wat je in jezelf niet bij elkaar krijgt. De overlevering verbindt deze twee met hartstocht en met onrust in relaties; dit is de scherpere vorm.',
-  'null': 'Venus en Mars staan in tekens die elkaar niet zien. Bij jou kunnen liefde en lust los van elkaar bestaan: je kunt begeren zonder lief te hebben, en liefhebben zonder dat het brandt. De bronnen geven voor deze stand geen gezamenlijke duiding; dit is een afleiding.',
+  '0': 'Venus en Mars staan bij jou in hetzelfde teken: wat je liefhebt en wat je opwindt zijn één en hetzelfde. Je ontvlamt in een oogwenk en dan helemaal: je kunt niet half begeren. Liefde zonder lust is voor jou geen liefde, en lust raakt bij jou altijd je hart. De overlevering verbindt dit tweetal met hartstocht, en ook met onrust en rivaliteit in relaties.',
+  '60': 'Venus en Mars steunen elkaar: bij jou gaan tederheid en lust hand in hand. Je kunt iemand zacht aanraken en tegelijk willen verslinden. Je vrijt met honger en met liefde, en het een jaagt het ander op. De overlevering noemt dit tweetal hartstochtelijk; het soepele aspect geldt als de mildere vorm.',
+  '120': 'Venus en Mars steunen elkaar: bij jou gaan tederheid en lust hand in hand. Je kunt iemand zacht aanraken en tegelijk willen verslinden. Je vrijt met honger en met liefde, en het een jaagt het ander op. De overlevering noemt dit tweetal hartstochtelijk; het soepele aspect geldt als de mildere vorm.',
+  '90': 'Venus en Mars staan gespannen op elkaar: wat je liefhebt en wat je opwindt botsen, en juist die wrijving maakt het gloeiend heet. Je wordt aangetrokken door wie je uitdaagt, tegenspreekt, niet zomaar toegeeft. Ruzie en vrijen liggen bij jou een deur van elkaar. De overlevering verbindt dit tweetal met hartstocht en met onrust in relaties; dit is de scherpere vorm.',
+  '180': 'Venus en Mars staan tegenover elkaar: je wordt heen en weer getrokken tussen tederheid en rauwe honger. Je zoekt in de ander wat je in jezelf niet bij elkaar krijgt, en de aantrekking is daardoor magnetisch, bijna dwingend. De overlevering verbindt dit tweetal met hartstocht en met onrust in relaties; dit is de scherpere vorm.',
+  'null': 'Venus en Mars staan in tekens die elkaar niet zien. Bij jou kunnen liefde en lust los van elkaar leven: je kunt branden van begeerte zonder lief te hebben, en innig liefhebben zonder dat het brandt. Waar ze elkaar wel vinden, is het een ontdekking. De bronnen geven voor deze stand geen gezamenlijke duiding; dit is een afleiding.',
 };
 const YEAR_NOTE = { gunstig: 'heeft bij jou de wind mee', gemengd: 'staat er bij jou gemiddeld voor', zwaar: 'heeft het bij jou zwaar, dus reken op inzet' };
 
@@ -60,7 +60,7 @@ export function Liefde({ chart, now }: { chart: Chart; now: Date }) {
 
       <section className="stack">
         <h2>Verlangen en seks</h2>
-        <p className="mute">Venus is wat je begeert en waar je van geniet; Mars is de lust die erop afgaat. Samen vertellen ze hoe seks en verlangen bij jou werken.</p>
+        <p className="mute">Venus is wat je begeert en waar je van geniet; Mars is de lust die erop afgaat, het vuur in je lijf. Samen vertellen ze hoe seks en verlangen bij jou werken.</p>
         <Card>
           <Eyebrow>Je lust · Mars in {SIGNS[L.mars.sign]}</Eyebrow>
           <p className="lead">{MARS_ELEMENT[L.mars.element]}</p>
