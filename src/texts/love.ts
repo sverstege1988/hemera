@@ -120,3 +120,28 @@ export const VM_DIRECT: Record<string, string> = {
   '180': 'Venus en Mars staan tegenover elkaar: je wilt teder bemind worden en hard genomen, en het liefst door dezelfde persoon. De aantrekking tot wie je tegenpool is, is bijna dwingend. Je kunt er slecht nee tegen zeggen, ook als je weet dat het ingewikkeld wordt.',
   'null': 'Venus en Mars staan in tekens die elkaar niet zien: houden van en geil zijn zijn bij jou twee aparte dingen. Je kunt met iemand naar bed willen zonder er iets bij te voelen, en van iemand houden zonder dat je lijf meedoet. Waar ze samenvallen, is het een verrassing.',
 };
+
+/** Liefde en lust op één dag. Elke tekst in een warme en een directe variant. */
+export const DAY_TONE: Record<'warm' | 'vurig' | 'gespannen' | 'stil', { title: string; warm: string; direct: string }> = {
+  warm: { title: 'Een dag voor zachtheid', warm: 'Je hart staat open en je huid wil aangeraakt worden. Toenadering kost je vandaag minder moeite dan anders.', direct: 'Je hebt vandaag zin in zoenen, in tegen iemand aan liggen, in traag en lief vrijen. Zeg wat je wilt: je vraagt er vandaag makkelijker om dan anders.' },
+  vurig: { title: 'Een dag met vuur', warm: 'Je lijf is wakker en je verlangen wil ergens heen. Er zit vaart en durf in de dag: wat je voelt, wil je ook laten merken.', direct: 'Je bent vandaag geil, en het is niet subtiel. Je lijf wil seks, je durft erom te vragen, en je hebt weinig geduld voor omwegen.' },
+  gespannen: { title: 'Een dag met wrijving', warm: 'Er zit spanning op de liefde vandaag. Verlangen en ergernis liggen dicht bij elkaar; wat je zoekt en wat er is, passen niet helemaal.', direct: 'Je bent prikkelbaar en opgewonden door elkaar. Er is kans op ruzie, en op seks die daar vlak achteraan komt. Of je trekt je terug en hebt nergens zin in.' },
+  stil: { title: 'Een rustige dag in de liefde', warm: 'Er beweegt vandaag weinig rond liefde en verlangen. Het is er, op de achtergrond, zonder dat het iets van je vraagt.', direct: 'Geen bijzondere zin en geen bijzondere onrust vandaag. Je lust doet waar zij zin in heeft, zonder duwtje van de hemel.' },
+};
+export const MOON_VENUS = {
+  together: { warm: 'De Maan staat vandaag in het teken van je Venus: je bent gevoelig, aanhalig en makkelijk te raken.', direct: 'De Maan staat vandaag in het teken van je Venus: je wilt knuffelen, aangeraakt worden, dichtbij zijn.' },
+  soft: { warm: 'De Maan steunt je Venus vandaag: je bent ontvankelijk en genegenheid stroomt vanzelf.', direct: 'De Maan steunt je Venus vandaag: je hebt zin in aanraking en het kost geen moeite om lief te zijn.' },
+  hard: { warm: 'De Maan staat gespannen op je Venus vandaag: je verlangt naar nabijheid, maar het komt er scheef uit.', direct: 'De Maan staat gespannen op je Venus vandaag: je wilt aandacht en krijgt haar niet zoals je wilt, en dat maakt je kribbig.' },
+};
+export const MOON_MARS = {
+  together: { warm: 'De Maan staat vandaag in het teken van je Mars: je lust ligt dicht onder de huid.', direct: 'De Maan staat vandaag in het teken van je Mars: je bent snel opgewonden en je lijf laat het merken.' },
+  soft: { warm: 'De Maan steunt je Mars vandaag: je hebt energie en zin, en je durft.', direct: 'De Maan steunt je Mars vandaag: je hebt zin in seks en je neemt makkelijk het initiatief.' },
+  hard: { warm: 'De Maan staat gespannen op je Mars vandaag: je bent ongeduldig en snel ontvlambaar, in elke zin.', direct: 'De Maan staat gespannen op je Mars vandaag: je bent geil en geïrriteerd tegelijk, en het kan beide kanten op.' },
+};
+export const MOON_TO = {
+  venus: { soft: { warm: 'En de Maan loopt vandaag naar Venus toe: de dag wordt zachter naarmate hij vordert.', direct: 'En de Maan loopt vandaag naar Venus toe: tegen die tijd heb je zin in iemand, en de sfeer is ernaar.' }, hard: { warm: 'En de Maan botst vandaag op Venus: je wilt meer genegenheid dan je krijgt.', direct: 'En de Maan botst vandaag op Venus: je wilt meer dan je krijgt, in bed en daarbuiten.' } },
+  mars: { soft: { warm: 'En de Maan loopt vandaag naar Mars toe: je krijgt er vaart en durf bij.', direct: 'En de Maan loopt vandaag naar Mars toe: je wordt in de loop van de dag steeds geiler.' }, hard: { warm: 'En de Maan botst vandaag op Mars: kort lontje, en veel vuur.', direct: 'En de Maan botst vandaag op Mars: kort lontje en veel zin. Ruzie of seks, of eerst het een en dan het ander.' } },
+};
+
+/** Rustige dag waarop toch iets licht meespeelt: de tekst leidt de regels in, in plaats van ze te ontkennen. */
+export const STIL_MET = { warm: 'Geen grote beweging vandaag rond liefde en verlangen. Wat er wel speelt, kleurt de dag licht:', direct: 'Geen grote zin en geen grote onrust vandaag. Wat er wel speelt, kleurt de dag een beetje:' };

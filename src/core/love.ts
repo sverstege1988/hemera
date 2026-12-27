@@ -25,7 +25,7 @@ export type LoveView = {
   venusWith: { planet: 'sun' | 'moon' | 'mercury' | 'jupiter' | 'saturn'; rel: 'together' | 'soft' | 'hard' }[];
   mars: { sign: number; element: number; state: 'strong' | 'weak' | 'plain' };
   /** Lopende Venus, Mars, Jupiter en Saturnus op je geboorte-Venus, je geboorte-Mars en het Lot van Eros, binnen 3 graden. */
-  feelings: { mover: 'venus' | 'mars' | 'jupiter' | 'saturn'; target: 'venus' | 'mars' | 'eros'; hard: boolean; isReturn: boolean; aspect: Aspect }[];
+  feelings: Feeling[];
   transitVenus: { sign: number; house: number | null };
 };
 
@@ -38,6 +38,63 @@ function loveText(mover: Planet, quality: LongEvent['quality'], hard: boolean, o
   if (mover === 'jupiter') return quality === 'good' ? 'Er komt ruimte en lucht in je liefdesleven: wat vastzat, kan gaan stromen.' : 'Jupiter brengt iets goeds in je liefdesleven, maar je moet er zelf naartoe.';
   if (mover === 'mars') return hard ? 'Het schuurt en het brandt: meer ongeduld, meer ruzie, en ook meer vuur.' : 'Mars raakt dit punt zonder spanning: je durft, en je zet zelf de eerste stap.';
   return hard ? 'Je voelt afstand of een rem, en het gaat trager dan je hart wil.' : 'Saturnus raakt dit punt zonder spanning: wat je voelt wordt ernstiger en vaster.';
+}
+
+/** Lot van Eros volgens Paulus: bij dag van de Daimon naar Venus, bij nacht omgekeerd, vanaf de ascendant. */
+export function erosLon(chart: Chart): number | null {
+  if (chart.asc === null || chart.spirit === null) return null;
+  return norm(chart.isDay ? chart.asc + chart.lons.venus - chart.spirit : chart.asc + chart.spirit - chart.lons.venus);
+}
+
+export type Feeling = { mover: 'venus' | 'mars' | 'jupiter' | 'saturn'; target: 'venus' | 'mars' | 'eros'; hard: boolean; isReturn: boolean; aspect: Aspect };
+/** Lopende Venus, Mars, Jupiter en Saturnus binnen 3 graden van je geboorte-Venus, je geboorte-Mars en het Lot van Eros. */
+export function feelingsAt(chart: Chart, at: Date): Feeling[] {
+  const pts: Record<string, number> = { venus: chart.lons.venus, mars: chart.lons.mars };
+  const e = erosLon(chart); if (e !== null) pts.eros = e;
+  const out: Feeling[] = [];
+  for (const [target, l] of Object.entries(pts)) for (const a of findAspects(['venus', 'mars', 'jupiter', 'saturn'], at, { sun: l }, true)) {
+    out.push({ mover: a.a as Feeling['mover'], target: target as Feeling['target'], isReturn: a.a === target && a.kind.angle === 0, hard: a.kind.angle === 90 || a.kind.angle === 180 || (a.kind.angle === 0 && (a.a === 'mars' || a.a === 'saturn')), aspect: a });
+  }
+  return out.sort((x, y) => y.aspect.strength - x.aspect.strength);
+}
+
+export type LoveDay = {
+  /** warm: zachtheid en toenadering; vurig: lust en vaart; gespannen: wrijving; stil: weinig beweging. */
+  tone: 'warm' | 'vurig' | 'gespannen' | 'stil';
+  /** De Maan van die dag ten opzichte van je geboorte-Venus en geboorte-Mars, per heel teken. */
+  moonVenus: 'together' | 'soft' | 'hard' | null; moonMars: 'together' | 'soft' | 'hard' | null;
+  /** Loopt de Maan die dag naar Venus of Mars toe? */
+  moonTo: { planet: 'venus' | 'mars'; hard: boolean; at: Date } | null;
+  feelings: Feeling[];
+};
+
+/** Liefde en lust op één dag: de Maan ten opzichte van je Venus en Mars, waar zij naartoe loopt, en wat je Venus, Mars en Eros raakt. */
+export function loveDay(chart: Chart, at: Date, moonSign: number, moonNext: { planet: Planet; kind: { angle: number }; at: Date } | null, dayEnd?: Date): LoveDay {
+  const rel = (natal: number): LoveDay['moonVenus'] => { const d = (moonSign - signOf(natal) + 12) % 12; return !(d in SIGN_ASPECT) ? null : SIGN_ASPECT[d] === 0 ? 'together' : SIGN_ASPECT[d] === 90 || SIGN_ASPECT[d] === 180 ? 'hard' : 'soft'; };
+  const moonVenus = rel(chart.lons.venus), moonMars = rel(chart.lons.mars);
+  // Alleen een toenadering die nog op dezelfde kalenderdag exact wordt, telt voor die dag.
+  const limit = dayEnd ? dayEnd.getTime() : at.getTime() + DAY;
+  const moonTo = moonNext && (moonNext.planet === 'venus' || moonNext.planet === 'mars') && moonNext.at.getTime() < limit
+    ? { planet: moonNext.planet, hard: moonNext.planet === 'mars' ? moonNext.kind.angle === 0 || moonNext.kind.angle === 90 || moonNext.kind.angle === 180 : moonNext.kind.angle === 90 || moonNext.kind.angle === 180, at: moonNext.at } : null;
+  const feelings = feelingsAt(chart, at);
+  // Toon van de dag: tel wat verzacht, wat aanwakkert en wat schuurt.
+  let warm = 0, fire = 0, tense = 0;
+  // De Maan per teken geeft alleen een lichte kleur: zij raakt Venus en Mars bijna elke dag wel ergens.
+  if (moonVenus === 'together' || moonVenus === 'soft') warm += 0.6; else if (moonVenus === 'hard') tense += 0.6;
+  if (moonMars === 'together' || moonMars === 'soft') fire += 0.6; else if (moonMars === 'hard') { fire += 0.3; tense += 0.5; }
+  if (moonTo) { if (moonTo.planet === 'venus') (moonTo.hard ? (tense += 1) : (warm += 1.5)); else (moonTo.hard ? ((fire += 1), (tense += 1)) : (fire += 1.5)); }
+  // Doorgangen zijn achtergrond die de Maan moet aantikken: Mars en Venus staan dagen tot weken binnen de marge, dus
+  // samen tellen zij nooit genoeg om in hun eentje de toon van een dag te bepalen. Jupiter en Saturnus tellen niet mee.
+  let tw = 0, tf = 0, tt = 0;
+  for (const f of feelings) {
+    const w = 0.5 + f.aspect.strength;
+    if (f.mover === 'mars') (f.hard ? ((tf += w), (tt += w * 0.6)) : (tf += w));
+    else if (f.mover === 'venus') (f.hard ? ((tf += w * 0.4), (tt += w * 0.4)) : (tw += w));
+  }
+  warm += Math.min(tw, 0.9); fire += Math.min(tf, 0.9); tense += Math.min(tt, 0.9);
+  const top = Math.max(warm, fire, tense);
+  const tone: LoveDay['tone'] = top < 1 ? 'stil' : tense >= warm && tense >= fire ? 'gespannen' : fire >= warm ? 'vurig' : 'warm';
+  return { tone, moonVenus, moonMars, moonTo, feelings };
 }
 
 export function loveView(chart: Chart, now: Date, dayKey: string): LoveView {
@@ -122,13 +179,7 @@ export function loveView(chart: Chart, now: Date, dayKey: string): LoveView {
   }
   const ms2 = signOf(chart.lons.mars);
   const mars = { sign: ms2, element: ms2 % 4, state: (chart.score.mars >= 4 ? 'strong' : chart.score.mars <= -4 ? 'weak' : 'plain') as 'strong' | 'weak' | 'plain' };
-  const pts: Record<string, number> = { venus: v, mars: chart.lons.mars };
-  if (eros) pts.eros = eros.lon;
-  const feelings: LoveView['feelings'] = [];
-  for (const [target, at] of Object.entries(pts)) for (const a of findAspects(['venus', 'mars', 'jupiter', 'saturn'], now, { sun: at }, true)) {
-    feelings.push({ mover: a.a as 'venus' | 'mars' | 'jupiter' | 'saturn', target: target as 'venus' | 'mars' | 'eros', isReturn: a.a === target && a.kind.angle === 0, hard: a.kind.angle === 90 || a.kind.angle === 180 || (a.kind.angle === 0 && (a.a === 'mars' || a.a === 'saturn')), aspect: a });
-  }
-  feelings.sort((x, y) => y.aspect.strength - x.aspect.strength);
+  const feelings = feelingsAt(chart, now);
   const tv = lon('venus', now);
 
   return { venus, venusMars, seventh, eros, now: nowLines, events, years, venusWith, mars, feelings, transitVenus: { sign: signOf(tv), house: houseOf(chart, tv) } };

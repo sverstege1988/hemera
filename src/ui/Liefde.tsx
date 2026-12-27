@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { Chart } from '../core/chart';
 import { loveView } from '../core/love';
 import { SIGNS, fmtLon } from '../core/zodiac';
@@ -22,7 +22,7 @@ const VM: Record<string, string> = {
 };
 const YEAR_NOTE = { gunstig: 'heeft bij jou de wind mee', gemengd: 'staat er bij jou gemiddeld voor', zwaar: 'heeft het bij jou zwaar, dus reken op inzet' };
 
-export function Liefde({ chart, now, direct }: { chart: Chart; now: Date; direct: boolean }) {
+export function Liefde({ chart, now, direct, today }: { chart: Chart; now: Date; direct: boolean; today?: ReactNode }) {
   const tz = chart.profile.tz, key = dayKey(now, tz);
   const L = useMemo(() => loveView(chart, now, key), [chart, key]);
   const place = (h: number | null) => (h ? `je ${h}e plaats: ${placeFull(h)}` : '');
@@ -35,6 +35,8 @@ export function Liefde({ chart, now, direct }: { chart: Chart; now: Date; direct
         <h1>Venus in {SIGNS[L.venus.sign]}</h1>
         <p className="mute">Hoe jij liefhebt, wat je verlangt, en wanneer de liefde bij jou vooraan staat. Geschreven in de woorden van nu; in de kleine letters staat wat uit de oude bronnen komt en wat een duiding van nu is.</p>
       </header>
+
+      {today}
 
       <Card tone="gold">
         <Eyebrow>Hoe jij liefhebt</Eyebrow>

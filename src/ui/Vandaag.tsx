@@ -14,6 +14,7 @@ import { Maand, Jaar } from './Vooruit';
 import { Maan } from './Maan';
 import { Jaren } from './Jaren';
 import { Liefde } from './Liefde';
+import { LiefdeDag } from './LiefdeDag';
 
 type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
 
@@ -89,7 +90,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'jaar') return <>{seg}<Jaar chart={chart} now={now} /></>;
   if (view === 'jaren') return <>{seg}<Jaren chart={chart} now={now} /></>;
-  if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} direct={s.direct} /></>;
+  if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} direct={s.direct} today={<LiefdeDag chart={chart} f={dayFacts(chart, now, { ...loc, timing: false, modern: false })} moment={now} isToday direct={s.direct} hideTransits />} /></>;
   if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
 
   return (
@@ -125,6 +126,8 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
         {narrative(f, offset === 0 ? moment : f.hours?.sunrise ?? moment, offset === 0).map((t, i) => <p key={i}>{say(t)}</p>)}
         <Src>Uitgeschreven uit de regels van deze dag; de onderbouwing per regel staat verderop.</Src>
       </Card>
+
+      <LiefdeDag chart={chart} f={f} moment={moment} isToday={offset === 0} direct={s.direct} onMore={() => { setView('liefde'); window.scrollTo(0, 0); }} />
 
       {reading && (
         <Card>
