@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Chart } from '../core/chart';
 import { dayFacts, dayScores, type Item } from '../core/day';
 import { buildReport, timingLine, fmtShort } from '../report';
-import { clock, parts, dayKey } from '../core/tz';
+import { clock, parts, dayKey, startOfDay, zonedToUtc } from '../core/tz';
+import { DAY } from '../core/astro';
+import { NAME } from '../texts/nl';
 import { SIGNS, signOf } from '../core/zodiac';
 import { THE, THE_CAP, PLACES, NATURE, DAY_OF, WEEKDAYS, MOON_PHASE, SOURCES } from '../texts/nl';
 import { DAY_RULER } from '../core/hours';
@@ -23,19 +25,30 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
 
   const days = useMemo(() => dayScores(chart, now, loc, 30), [chart, dayKey(now, loc.tz), loc.lat, loc.lng, loc.tz]);
   const week = days.slice(0, 7);
-  const found = pick === null ? 0 : days.findIndex((d) => dayKey(d.date, loc.tz) === pick);
-  const offset = found < 0 ? 0 : found;
-  const setOffset = (i: number) => setPick(i === 0 ? null : dayKey(days[i].date, loc.tz));
-  const moment = offset === 0 ? now : days[offset].date;
+  // offset: 0 is vandaag, positief is vooruit (tot 29 dagen), negatief is terugkijken (tot 14 dagen).
+  const noonOf = (key: string) => { const [y, m, d] = key.split('-').map(Number); return zonedToUtc(y, m, d, 12, 0, loc.tz); };
+  const rawOffset = pick === null ? 0 : Math.round((noonOf(pick).getTime() - days[0].date.getTime()) / DAY);
+  const offset = rawOffset < -14 || rawOffset > 29 ? 0 : rawOffset;
+  const setOffset = (i: number) => setPick(i === 0 ? null : dayKey(new Date(days[0].date.getTime() + i * DAY), loc.tz));
+  const moment = offset === 0 ? now : noonOf(pick!);
   const f = useMemo(() => dayFacts(chart, moment, { ...loc, timing: true, modern: s.modern }), [chart, moment.getTime(), s.modern, loc.lat, loc.lng, loc.tz]);
   // Voor een andere dag tellen alle uren vanaf zonsopkomst; voor vandaag alleen wat nog komt.
   const r = buildReport(f, offset === 0 ? moment : f.hours?.sunrise ?? moment);
+  // Alle uren van de kalenderdag, ook die al voorbij zijn, om aan het eind van de dag terug te kijken.
+  const allHours = useMemo(() => {
+    const g = dayFacts(chart, new Date(startOfDay(moment, loc.tz).getTime() + 60000), { ...loc, timing: false, modern: false });
+    const label = new Map(g.marks.map((m) => [m.start.getTime(), m]));
+    return (g.hours?.hours ?? []).filter((h) => dayKey(h.start, loc.tz) === f.key).map((h) => ({ ...h, mark: label.get(h.start.getTime()) }));
+  }, [chart, f.key, loc.lat, loc.lng, loc.tz]);
+  // In de hoofdlijst de uren waarin je wakker bent; de nachturen voor zessen staan in de volledige lijst.
+  const marked = allHours.filter((h) => h.mark && parts(h.end, loc.tz).h >= 6 && parts(h.start, loc.tz).h >= 5);
+  const when = (h: { start: Date; end: Date }) => (offset < 0 || (offset === 0 && h.end.getTime() <= now.getTime()) ? 'voorbij' : offset === 0 && h.start.getTime() <= now.getTime() ? 'nu' : '');
   const wd = f.hours ? DAY_RULER.indexOf(f.hours.dayRuler) : parts(moment, loc.tz).weekday;
 
   const [reading, setReading] = useState<Reading | null>(null);
   useEffect(() => {
     let live = true; setReading(null);
-    if (!s.aiReading || offset !== 0 || !p.readingCode) return;
+    if (!s.aiReading || offset > 0 || !p.readingCode) return;
     (async () => {
       try {
         const res = await fetch(`${import.meta.env.BASE_URL}reports/${f.key}.json`, { cache: 'no-cache' });
@@ -52,7 +65,6 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const yearTopic = f.prof.yearHouse ? PLACES[f.prof.yearHouse - 1].topic : NATURE[f.prof.yearLord];
   const fb = s.feedback[p.id] ?? {}, counts = Object.values(fb);
   const rate = (v: Feedback) => setState((st) => ({ feedback: { ...st.feedback, [p.id]: { ...(st.feedback[p.id] ?? {}), [f.key]: v } } }));
-  const upcoming = f.marks.filter((m) => offset !== 0 || m.end.getTime() > moment.getTime()).slice(0, 5);
 
   const seg = (
     <div className="seg three" role="group" aria-label="Periode">
@@ -69,11 +81,15 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
         <Eyebrow>{r.dateLine} · {DAY_OF[wd]}</Eyebrow>
         <h1>{r.headline}</h1>
         <p className="mute">{r.sub}</p>
-        {offset !== 0 && <button className="link" onClick={() => setOffset(0)}>Terug naar vandaag</button>}
+        <div className="daynav">
+          <button className="link" disabled={offset <= -14} onClick={() => setOffset(offset - 1)}>Vorige dag</button>
+          {offset !== 0 && <button className="link" onClick={() => setOffset(0)}>Naar vandaag</button>}
+          <button className="link" disabled={offset >= 29} onClick={() => setOffset(offset + 1)}>Volgende dag</button>
+        </div>
       </header>
 
       <Card tone="gold">
-        <Eyebrow>{offset === 0 ? 'Vandaag in het kort' : 'Deze dag in het kort'} · {r.verdictLabel}</Eyebrow>
+        <Eyebrow>{offset === 0 ? 'Vandaag in het kort' : offset < 0 ? 'Terugblik op deze dag' : 'Deze dag in het kort'} · {r.verdictLabel}</Eyebrow>
         <div className="kort"><span className="gold">Gunstig voor</span><span>{r.goodFor}</span></div>
         <div className="kort"><span className="warn">Pas op met</span><span>{r.watchOut}</span></div>
         <div className="kort"><span className="gold">Beste moment</span><span>{r.bestMoment}</span></div>
@@ -113,18 +129,28 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
         </Card>
       </section>
 
-      {upcoming.length > 0 && (
+      {allHours.length > 0 && (
         <section className="stack">
           <h2>Gunstige en ongunstige uren</h2>
           <Card>
-            {upcoming.map((m, i) => (
-              <div className="hour" key={i}>
-                <span className="num">{clock(m.start, loc.tz)} – {clock(m.end, loc.tz)}</span>
-                <span className="col"><strong className={m.label === 'Best' || m.label === 'Goed' ? 'gold' : 'warn'}>{m.label}</strong><span className="mute">{m.note}</span></span>
+            {marked.length === 0 && <p className="mute">Deze dag heeft geen uitgesproken gunstige of ongunstige uren.</p>}
+            {marked.map((h, i) => (
+              <div className={`hour ${when(h)}`} key={i}>
+                <span className="col"><span className="num">{clock(h.start, loc.tz)} – {clock(h.end, loc.tz)}</span>{when(h) && <span className={`small ${when(h) === 'nu' ? 'gold' : 'mute'}`}>{when(h)}</span>}</span>
+                <span className="col"><strong className={h.mark!.label === 'Best' || h.mark!.label === 'Goed' ? 'gold' : 'warn'}>{h.mark!.label}</strong><span className="mute">{h.mark!.note}</span></span>
               </div>
             ))}
+            <p className="mute small">{offset > 0 ? 'Alle uren van deze dag.' : 'Uren die voorbij zijn blijven staan, zodat je aan het eind van de dag kunt terugkijken. De nachturen staan in de volledige lijst hieronder.'}</p>
             <Src>{SOURCES.hours}{s.here ? '' : ` · berekend voor ${p.place}`}</Src>
           </Card>
+          <Fold title="Alle uren van deze dag" hint="Open of sluit">
+            {allHours.map((h, i) => (
+              <div className={`hour ${when(h)}`} key={i}>
+                <span className="col"><span className="num">{clock(h.start, loc.tz)} – {clock(h.end, loc.tz)}</span>{when(h) && <span className={`small ${when(h) === 'nu' ? 'gold' : 'mute'}`}>{when(h)}</span>}</span>
+                <span className="col"><strong className={!h.mark ? '' : h.mark.label === 'Best' || h.mark.label === 'Goed' ? 'gold' : 'warn'}>{NAME[h.ruler]} · {h.mark?.label ?? 'Neutraal'}</strong><span className="mute small">{h.isDay ? 'daguur' : 'nachtuur'}</span></span>
+              </div>
+            ))}
+          </Fold>
         </section>
       )}
 
@@ -156,9 +182,9 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
         </section>
       )}
 
-      {offset === 0 && (
+      {offset <= 0 && (
         <Card>
-          <Eyebrow>Klopte het rapport van vandaag?</Eyebrow>
+          <Eyebrow>{offset === 0 ? 'Klopte het rapport van vandaag?' : 'Klopte het rapport van deze dag?'}</Eyebrow>
           <div className="btnrow">
             {(['ja', 'deels', 'nee'] as Feedback[]).map((v) => (
               <button key={v} className={`btn ${fb[f.key] === v ? 'on' : ''}`} aria-pressed={fb[f.key] === v} onClick={() => rate(v)}>{v === 'ja' ? 'Ja' : v === 'deels' ? 'Deels' : 'Nee'}</button>

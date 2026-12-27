@@ -99,3 +99,6 @@ button.stand[aria-pressed='true'] strong { color: var(--gold); }
 .mrow { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0 0; border-top: 1px solid var(--line); }
 .mrow:first-child { border-top: 0; padding-top: 0; } .mrow.on strong { color: var(--gold); }
 .fold summary .col { gap: 2px; }
+.daynav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .link:disabled { opacity: 0.4; cursor: not-allowed; text-decoration: none; }
+.hour.voorbij > :last-child, .hour.voorbij .num { opacity: 0.6; }
+.hour.nu { border-left: 3px solid var(--gold); padding-left: 10px; margin-left: -13px; }
