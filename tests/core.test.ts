@@ -103,6 +103,10 @@ describe('tijdheren', () => {
   it('de dag voor de verjaardag telt het oude jaar', () => {
     expect(profection(c, new Date('2026-03-14T12:00:00Z')).age).toBe(35); expect(profection(c, new Date('2026-03-15T14:00:00Z')).age).toBe(36);
   });
+  it('een moment op de geboortedag voor de geboorte telt als het eerste levensjaar, ook met Ram als rijzend teken', () => {
+    const p0 = profection(c, new Date(c.utc.getTime() - 2 * 3600000)); expect(p0.age).toBe(0); expect(p0.yearSign).toBe(c.ascSign);
+    for (const time of ['00:30', '06:00', '12:30', '17:30', '23:30']) { const ch = computeChart({ ...P, date: '1990-10-15', time }); const pr = profection(ch, new Date(ch.utc.getTime() - 6 * 3600000)); expect(pr.age).toBe(0); expect(pr.yearSign).toBeGreaterThanOrEqual(0); expect(pr.yearLord).toBeTruthy(); }
+  });
   it('geboren op 29 februari: in een gewoon jaar begint het jaar op 1 maart', () => {
     const leap = computeChart({ ...P, date: '1996-02-29' });
     expect(profection(leap, new Date('2027-02-28T20:00:00Z')).age).toBe(30); expect(profection(leap, new Date('2027-03-01T20:00:00Z')).age).toBe(31);

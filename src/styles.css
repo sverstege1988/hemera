@@ -102,3 +102,9 @@ button.stand[aria-pressed='true'] strong { color: var(--gold); }
 .daynav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .link:disabled { opacity: 0.4; cursor: not-allowed; text-decoration: none; }
 .hour.voorbij > :last-child, .hour.voorbij .num { opacity: 0.6; }
 .hour.nu { border-left: 3px solid var(--gold); padding-left: 10px; margin-left: -13px; }
+.seg.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.datepick input { color-scheme: dark; }
+.moonrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; } .moonfacts { gap: 6px; }
+.cyclebar { position: relative; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; } .cyclefill { height: 100%; background: var(--gold); }
+.cycletick { position: absolute; top: 0; width: 1px; height: 100%; background: var(--bg); }
+.cyclelabels { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--mute); }

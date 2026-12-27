@@ -17,6 +17,8 @@ export function profection(chart: Chart, now: Date): Profection {
   let age = n.y - by;
   let yearStart = zonedToUtc(by + age, bm, bd, bh, bmin, tz);
   if (yearStart.getTime() > now.getTime()) { age -= 1; yearStart = zonedToUtc(by + age, bm, bd, bh, bmin, tz); }
+  // Een moment voor de geboorte bestaat voor de profectie niet: het telt als het eerste levensjaar.
+  if (age < 0) { age = 0; yearStart = zonedToUtc(by, bm, bd, bh, bmin, tz); }
   const yearEnd = zonedToUtc(by + age + 1, bm, bd, bh, bmin, tz);
   const base = chart.ascSign ?? signOf(chart.lons.sun);
   const yearSign = (base + age) % 12;

@@ -49,8 +49,8 @@ export const GIVES: Record<Planet, { good: string; bad: string }> = {
 };
 
 export const MOON_PHASE = (angle: number) =>
-  angle < 12 ? 'nieuwe Maan' : angle < 85 ? 'wassende sikkel' : angle < 95 ? 'eerste kwartier' : angle < 168 ? 'wassende Maan'
-    : angle < 192 ? 'volle Maan' : angle < 265 ? 'afnemende Maan' : angle < 275 ? 'laatste kwartier' : angle < 348 ? 'afnemende sikkel' : 'nieuwe Maan';
+  angle < 12 ? 'Nieuwe Maan' : angle < 85 ? 'wassende sikkel' : angle < 95 ? 'eerste kwartier' : angle < 168 ? 'wassende Maan'
+    : angle < 192 ? 'Volle Maan' : angle < 265 ? 'afnemende Maan' : angle < 275 ? 'laatste kwartier' : angle < 348 ? 'afnemende sikkel' : 'Nieuwe Maan';
 
 export const WEEKDAYS = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
 export const DAY_OF = ['Dag van de Zon', 'Dag van de Maan', 'Dag van Mars', 'Dag van Mercurius', 'Dag van Jupiter', 'Dag van Venus', 'Dag van Saturnus'];
@@ -81,4 +81,33 @@ export const SUN_SIGN_MODERN = [
   'direct, ondernemend, ongeduldig', 'standvastig, zintuiglijk, gehecht aan zekerheid', 'nieuwsgierig, beweeglijk, praatgraag', 'zorgzaam, gevoelig, gehecht aan thuis',
   'warm, trots, graag gezien', 'precies, dienstbaar, kritisch', 'gericht op harmonie, diplomatiek, afwegend', 'intens, onderzoekend, gesloten',
   'optimistisch, vrijheidslievend, zoekend', 'ambitieus, nuchter, gedisciplineerd', 'onafhankelijk, origineel, afstandelijk', 'meevoelend, dromerig, grenzeloos',
+];
+
+/**
+ * Acht blokken van 45 graden van de hoek tussen Zon en Maan; ze kiezen alleen welke tekst hoort bij de fase.
+ * De zichtbare naam komt van MOON_PHASE, zodat 'Nieuwe Maan' en 'Volle Maan' alleen rond het moment zelf verschijnen.
+ * De indeling in acht is modern; de oude bronnen onderscheiden vooral toenemend en afnemend licht.
+ */
+export const PHASE_CLASSIC = [
+  'De Maan staat dicht bij de Zon en haar sikkel is nog smal. Haar licht neemt toe: geschikt om te beginnen met wat moet groeien.',
+  'De Maan neemt toe in licht. Geschikt om te beginnen met wat je wilt laten groeien.',
+  'De Maan neemt toe in licht en staat haaks op de Zon. Geschikt voor wat moet groeien.',
+  'De Maan neemt toe in licht en is bijna vol. Geschikt voor wat je wilt laten groeien of vermeerderen.',
+  'De Maan staat tegenover de Zon en heeft haar volle licht; vanaf hier neemt zij af.',
+  'De Maan neemt af in licht. Geschikt voor wat je wilt verminderen of afronden.',
+  'De Maan neemt af in licht en staat haaks op de Zon. Geschikt voor wat minder moet worden: afbouwen, aflossen, opruimen.',
+  'De Maan neemt af en nadert de Zon; in de laatste dagen verdwijnt zij in haar licht. Geschikt om af te maken, niet om te beginnen.',
+];
+/** Onder de stralen (binnen 15 graden van de Zon), toegevoegd aan de klassieke tekst. */
+export const MOON_HIDDEN = 'Nu is zij niet of nauwelijks te zien. Volgens Dorotheus is dat geschikt voor wat verborgen moet blijven; begin liever niets wat gezien moet worden.';
+/** Moderne maanpraktijk (moonology): eigen samenvatting van de gangbare adviezen per fase. Staat los van de klassieke regels. */
+export const PHASE_MODERN = [
+  'Zet je intenties: schrijf op wat je deze cyclus wilt laten ontstaan.',
+  'Zet een eerste kleine stap in de richting van wat je hebt voorgenomen.',
+  'Vaak merk je nu wat tegenzit. Kies of je doorzet en hak een knoop door.',
+  'Schaaf bij en houd vol; de vorm van je plan wordt zichtbaar.',
+  'Kijk wat er gegroeid is, vier het, en laat los wat je niet meer nodig hebt.',
+  'Deel wat je hebt geleerd en sta stil bij waar je dankbaar voor bent.',
+  'Ruim op, herzie en neem afscheid van wat niet werkte.',
+  'Rust, word stil en sluit de cyclus af voordat de volgende begint.',
 ];

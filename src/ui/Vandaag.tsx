@@ -11,6 +11,7 @@ import { DAY_RULER } from '../core/hours';
 import { Card, Eyebrow, Fold, Src, Bar, useNow } from './common';
 import { setState, type State, type Feedback } from '../store';
 import { Maand, Jaar } from './Vooruit';
+import { Maan } from './Maan';
 
 type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
 
@@ -20,17 +21,22 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const now = useNow();
   // De gekozen dag wordt als datum onthouden, zodat hij bij middernacht niet ongemerkt een dag opschuift.
   const [pick, setPick] = useState<string | null>(null);
-  const [view, setView] = useState<'dag' | 'maand' | 'jaar'>('dag');
+  const [view, setView] = useState<'dag' | 'maand' | 'jaar' | 'maan'>('dag');
   useEffect(() => { setPick(null); setView('dag'); }, [p.id]);
 
   const days = useMemo(() => dayScores(chart, now, loc, 30), [chart, dayKey(now, loc.tz), loc.lat, loc.lng, loc.tz]);
   const week = days.slice(0, 7);
-  // offset: 0 is vandaag, positief is vooruit (tot 29 dagen), negatief is terugkijken (tot 14 dagen).
+  // offset: 0 is vandaag, positief is vooruit, negatief is terugkijken.
   const noonOf = (key: string) => { const [y, m, d] = key.split('-').map(Number); return zonedToUtc(y, m, d, 12, 0, loc.tz); };
   const rawOffset = pick === null ? 0 : Math.round((noonOf(pick).getTime() - days[0].date.getTime()) / DAY);
-  const offset = rawOffset < -14 || rawOffset > 29 ? 0 : rawOffset;
-  const setOffset = (i: number) => setPick(i === 0 ? null : dayKey(new Date(days[0].date.getTime() + i * DAY), loc.tz));
-  const moment = offset === 0 ? now : noonOf(pick!);
+  // Elke datum vanaf de geboortedag tot en met 2200 is te openen; daarbuiten valt de keuze terug op vandaag.
+  const pickOk = pick !== null && pick >= p.date && pick <= '2200-12-31';
+  const offset = pickOk ? rawOffset : 0;
+  const setOffset = (i: number) => { setDraft(''); setPickRaw(i); };
+  const setPickRaw = (i: number) => setPick(i === 0 ? null : dayKey(new Date(days[0].date.getTime() + i * DAY), loc.tz));
+  // Op de geboortedag zelf nooit een moment voor de geboorte nemen.
+  const moment = offset === 0 ? now : new Date(Math.max(noonOf(pick!).getTime(), chart.utc.getTime() + 60000));
+  const [draft, setDraft] = useState('');
   const f = useMemo(() => dayFacts(chart, moment, { ...loc, timing: true, modern: s.modern }), [chart, moment.getTime(), s.modern, loc.lat, loc.lng, loc.tz]);
   // Voor een andere dag tellen alle uren vanaf zonsopkomst; voor vandaag alleen wat nog komt.
   const r = buildReport(f, offset === 0 ? moment : f.hours?.sunrise ?? moment);
@@ -38,11 +44,15 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const allHours = useMemo(() => {
     const g = dayFacts(chart, new Date(startOfDay(moment, loc.tz).getTime() + 60000), { ...loc, timing: false, modern: false });
     const label = new Map(g.marks.map((m) => [m.start.getTime(), m]));
-    return (g.hours?.hours ?? []).filter((h) => dayKey(h.start, loc.tz) === f.key).map((h) => ({ ...h, mark: label.get(h.start.getTime()) }));
+    // Alles wat de kalenderdag raakt, dus ook het nachtuur dat voor middernacht begon en nog loopt.
+    const [y, m, d] = f.key.split('-').map(Number), sod = zonedToUtc(y, m, d, 0, 0, loc.tz).getTime(), eod = zonedToUtc(y, m, d + 1, 0, 0, loc.tz).getTime();
+    return (g.hours?.hours ?? []).filter((h) => h.end.getTime() > sod && h.start.getTime() < eod).map((h) => ({ ...h, mark: label.get(h.start.getTime()), early: h.start.getTime() < sod }));
   }, [chart, f.key, loc.lat, loc.lng, loc.tz]);
   // In de hoofdlijst de uren waarin je wakker bent; de nachturen voor zessen staan in de volledige lijst.
-  const marked = allHours.filter((h) => h.mark && parts(h.end, loc.tz).h >= 6 && parts(h.start, loc.tz).h >= 5);
+  const marked = allHours.filter((h) => h.mark && !h.early && parts(h.start, loc.tz).h >= 5);
   const when = (h: { start: Date; end: Date }) => (offset < 0 || (offset === 0 && h.end.getTime() <= now.getTime()) ? 'voorbij' : offset === 0 && h.start.getTime() <= now.getTime() ? 'nu' : '');
+  // Voor een andere dag dan vandaag: 'vandaag' in de teksten wordt 'die dag'.
+  const say = (t: string) => (offset === 0 ? t : t.replace(/\bVandaag\b/g, 'Die dag').replace(/\bvandaag\b/g, 'die dag').replace('Niets wat niet tot morgen kan wachten.', 'Niets wat niet een dag kon wachten.'));
   const wd = f.hours ? DAY_RULER.indexOf(f.hours.dayRuler) : parts(moment, loc.tz).weekday;
 
   const [reading, setReading] = useState<Reading | null>(null);
@@ -67,32 +77,39 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const rate = (v: Feedback) => setState((st) => ({ feedback: { ...st.feedback, [p.id]: { ...(st.feedback[p.id] ?? {}), [f.key]: v } } }));
 
   const seg = (
-    <div className="seg three" role="group" aria-label="Periode">
-      {(['dag', 'maand', 'jaar'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : 'Jaar'}</button>)}
+    <div className="seg four" role="group" aria-label="Periode">
+      {(['dag', 'maand', 'jaar', 'maan'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : 'Maan'}</button>)}
     </div>
   );
   if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'jaar') return <>{seg}<Jaar chart={chart} now={now} /></>;
+  if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
 
   return (
     <>
       {seg}
       <header className="head">
         <Eyebrow>{r.dateLine} · {DAY_OF[wd]}</Eyebrow>
-        <h1>{r.headline}</h1>
-        <p className="mute">{r.sub}</p>
+        <h1>{say(r.headline)}</h1>
+        <p className="mute">{say(r.sub)}</p>
         <div className="daynav">
-          <button className="link" disabled={offset <= -14} onClick={() => setOffset(offset - 1)}>Vorige dag</button>
+          <button className="link" disabled={f.key <= p.date} onClick={() => setOffset(offset - 1)}>Vorige dag</button>
           {offset !== 0 && <button className="link" onClick={() => setOffset(0)}>Naar vandaag</button>}
-          <button className="link" disabled={offset >= 29} onClick={() => setOffset(offset + 1)}>Volgende dag</button>
+          <button className="link" disabled={f.key >= '2200-12-31'} onClick={() => setOffset(offset + 1)}>Volgende dag</button>
+        </div>
+        <div className="field datepick">
+          <label htmlFor="kiesdag">Kies een datum</label>
+          <input id="kiesdag" type="date" min={p.date} max="2200-12-31" value={draft || f.key}
+            onChange={(e) => { const v = e.target.value; setDraft(v); if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= p.date && v <= '2200-12-31') setPick(v === dayKey(now, loc.tz) ? null : v); }}
+            onBlur={() => setDraft('')} />
         </div>
       </header>
 
       <Card tone="gold">
         <Eyebrow>{offset === 0 ? 'Vandaag in het kort' : offset < 0 ? 'Terugblik op deze dag' : 'Deze dag in het kort'} · {r.verdictLabel}</Eyebrow>
-        <div className="kort"><span className="gold">Gunstig voor</span><span>{r.goodFor}</span></div>
-        <div className="kort"><span className="warn">Pas op met</span><span>{r.watchOut}</span></div>
-        <div className="kort"><span className="gold">Beste moment</span><span>{r.bestMoment}</span></div>
+        <div className="kort"><span className="gold">Gunstig voor</span><span>{say(r.goodFor)}</span></div>
+        <div className="kort"><span className="warn">Pas op met</span><span>{say(r.watchOut)}</span></div>
+        <div className="kort"><span className="gold">Beste moment</span><span>{say(r.bestMoment)}</span></div>
         {r.theseWeeks && <div className="kort"><span className="mute">Achtergrond</span><span>{r.theseWeeks}</span></div>}
       </Card>
 
@@ -106,7 +123,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
       )}
 
       <section className="stack">
-        <h2>Deze week</h2>
+        <h2>De komende zeven dagen</h2>
         <Card>
           <div className="week" role="group" aria-label="Zeven dagen vooruit">
             {week.map((d, i) => {
@@ -161,7 +178,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
           <p className="mute">Je bent {f.prof.age}. Elk levensjaar schuift één teken op; dit jaar valt op {SIGNS[f.prof.yearSign]}{f.prof.yearHouse ? `, je ${f.prof.yearHouse}e plaats` : ''}. {THE_CAP(f.prof.yearLord)} bestuurt dat teken en is dus de planeet van je jaar, tot {fmtShort(f.prof.yearEnd, p.tz)}. Deze maand ({fmtShort(f.prof.monthStart, p.tz)} – {fmtShort(f.prof.monthEnd, p.tz)}) ligt de nadruk op {f.prof.monthHouse ? PLACES[f.prof.monthHouse - 1].topic : NATURE[f.prof.monthLord]}, met {THE(f.prof.monthLord)} als planeet van de maand.</p>
           <Src>{SOURCES.profection}</Src>
         </Fold>
-        {f.items.map((it) => <ItemFold key={it.key} it={it} now={moment} />)}
+        {f.items.map((it) => <ItemFold key={it.key} it={{ ...it, plain: say(it.plain) }} now={moment} />)}
         <p className="mute small">De Maan: {SIGNS[signOf(f.moon.lon)]}, {MOON_PHASE(f.moon.phase)}.</p>
       </section>
 
@@ -191,7 +208,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
             ))}
           </div>
           <p className="mute small">
-            {counts.length === 0 ? 'Vul dit aan het eind van de dag in. Zo zie je zelf of de traditie voor jou klopt.'
+            {counts.length === 0 ? (offset === 0 ? 'Vul dit aan het eind van de dag in. Zo zie je zelf of de traditie voor jou klopt.' : 'Zo zie je zelf of de traditie voor jou klopt.')
               : `Tot nu toe: ${counts.filter((x) => x === 'ja').length} keer ja, ${counts.filter((x) => x === 'deels').length} keer deels, ${counts.filter((x) => x === 'nee').length} keer nee, over ${counts.length} ${counts.length === 1 ? 'dag' : 'dagen'}.`}
           </p>
         </Card>
