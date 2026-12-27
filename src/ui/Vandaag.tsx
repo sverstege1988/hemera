@@ -89,7 +89,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'jaar') return <>{seg}<Jaar chart={chart} now={now} /></>;
   if (view === 'jaren') return <>{seg}<Jaren chart={chart} now={now} /></>;
-  if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} /></>;
+  if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} direct={s.direct} /></>;
   if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
 
   return (

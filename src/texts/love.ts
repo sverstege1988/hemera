@@ -90,7 +90,9 @@ export const EROS_LORD: Record<Planet, string> = {
 /** Hoe een lopende planeet nu je verlangen raakt. Het doel staat in de zin, zodat twee regels nooit gelijk zijn. */
 const TARGET = { venus: 'je Venus', mars: 'je Mars', eros: 'je Lot van Eros' };
 const WHAT = { venus: 'je verlangen naar nabijheid', mars: 'je lust', eros: 'wat je begeert' };
-export function feelNow(mover: 'venus' | 'mars' | 'jupiter' | 'saturn', target: 'venus' | 'mars' | 'eros', hard: boolean, isReturn: boolean): string {
+export function feelNow(mover: 'venus' | 'mars' | 'jupiter' | 'saturn', target: 'venus' | 'mars' | 'eros', hard: boolean, isReturn: boolean, direct = false): string {
+  if (direct && mover === 'mars') return isReturn ? 'Mars is terug op zijn eigen plek: je bent deze dagen gewoon geil. Het zit in je hele lijf en het wil eruit.' : hard ? `Mars zet ${TARGET[target]} in brand: je bent geil en kortaf tegelijk. Je wilt nu seks, of je krijgt ruzie; soms allebei.` : `Mars wakkert ${TARGET[target]} aan: je hebt zin in seks en je durft erom te vragen. Je lijf doet het, zonder gedoe.`;
+  if (direct && mover === 'venus') return isReturn ? 'Venus is terug op haar eigen plek: je voelt je lekker in je lijf en je hebt zin om aangeraakt te worden.' : hard ? `Venus prikkelt ${TARGET[target]}: je verlangt naar iemand die je nu niet kunt hebben, en het maakt je onrustig en geil.` : `Venus streelt ${TARGET[target]}: je voelt je aantrekkelijk en je hebt zin in huid, in zoenen, in lang en traag vrijen.`;
   if (isReturn && mover === 'venus') return 'Venus is terug op haar eigen plek: je weet weer wat je wilt en wat je lekker vindt. Je voelt je mooi, je hebt zin, en je trekt het naar je toe.';
   if (isReturn && mover === 'mars') return 'Mars is terug op zijn eigen plek: je lust laadt zich helemaal opnieuw op. Je voelt het in je hele lijf: fel, ongeduldig, niet te negeren.';
   const t = TARGET[target], w = WHAT[target];
@@ -99,3 +101,22 @@ export function feelNow(mover: 'venus' | 'mars' | 'jupiter' | 'saturn', target: 
   if (mover === 'jupiter') return hard ? `Jupiter blaast ${t} op: ${w} wil alles, en dan nog meer. Maat houden kost moeite, en eerlijk gezegd wil je dat ook niet.` : `Jupiter opent ${t}: ${w} krijgt ruimte en vertrouwen. Je gunt jezelf genot, royaal en zonder schuldgevoel.`;
   return hard ? `Saturnus drukt op ${t}: je voelt afstand, of een rem op ${w}. Het vuur is er nog, maar het zit onder de as. Dat gaat voorbij.` : `Saturnus maakt ${t} rustig: minder vlam, meer gloed. Wat je voelt wordt ernstiger en trouwer.`;
 }
+
+/**
+ * Directe varianten, alleen getoond als de gebruiker 'Directe taal over seks' aanzet.
+ * Zelfde regels, zonder omwegen gezegd.
+ */
+export const MARS_ELEMENT_DIRECT = [
+  'Je bent snel geil en je wilt het dan meteen. Eén blik is genoeg: je hart bonkt, je wordt warm tussen je benen, en wachten is een kwelling. Je houdt van seks die hard en gretig is: kleren uit, tegen de muur, hijgen, lachen, bijten. Je wilt nemen en genomen worden, en als je klaar bent wil je nog een keer.',
+  'Je wordt langzaam geil, en dan door en door. Het begint in je huid en zakt naar je buik tot je aan niets anders meer kunt denken. Je wilt naakt tegen naakt liggen, ruiken, proeven, likken, gewicht op je voelen. Je houdt van lange, trage seks waarbij niets wordt overgeslagen, en je stopt pas als je helemaal leeg en verzadigd bent.',
+  'Je wordt geil van wat er gezegd en gedacht wordt. Een zin in je oor, een bericht midden op de dag, een hand die net niet aanraakt: je loopt ervan vol. Je houdt van plagen en geplaagd worden, van uitstellen tot je het niet meer houdt, van hardop zeggen wat je wilt doen. Je komt net zo hard klaar van een fantasie als van een aanraking.',
+  'Je wordt geil als je je overgeeft. Het is bij jou geen trek maar een vloed: je wilt je laten nemen, opengaan, verdrinken in iemand. Als je je veilig voelt, ken je geen schaamte en geen rem: je kreunt, je huilt bijna, je klampt je vast, en je vrijt tot je niet meer weet waar jij ophoudt en de ander begint.',
+];
+export const VM_DIRECT: Record<string, string> = {
+  '0': 'Venus en Mars staan bij jou in hetzelfde teken: van wie je houdt, daar wil je ook mee naar bed, en met wie je naar bed gaat, daar ga je van houden. Je kunt niet half geil zijn. Je wordt in één klap verliefd én opgewonden, en seks zonder gevoel laat je koud.',
+  '60': 'Venus en Mars steunen elkaar: je kunt iemand teder kussen en in dezelfde adem tegen het bed drukken. Lief en geil gaan bij jou samen, zonder dat het een het ander in de weg zit. Je weet wat je lekker vindt en je kunt het vragen.',
+  '120': 'Venus en Mars steunen elkaar: je kunt iemand teder kussen en in dezelfde adem tegen het bed drukken. Lief en geil gaan bij jou samen, zonder dat het een het ander in de weg zit. Je weet wat je lekker vindt en je kunt het vragen.',
+  '90': 'Venus en Mars staan gespannen op elkaar: je wordt geil van wrijving. Van iemand die je tegenspreekt, die niet toegeeft, die je moet veroveren. Ruzie en seks liggen bij jou een deur van elkaar, en de beste seks heb je vaak vlak na de ergste ruzie.',
+  '180': 'Venus en Mars staan tegenover elkaar: je wilt teder bemind worden en hard genomen, en het liefst door dezelfde persoon. De aantrekking tot wie je tegenpool is, is bijna dwingend. Je kunt er slecht nee tegen zeggen, ook als je weet dat het ingewikkeld wordt.',
+  'null': 'Venus en Mars staan in tekens die elkaar niet zien: houden van en geil zijn zijn bij jou twee aparte dingen. Je kunt met iemand naar bed willen zonder er iets bij te voelen, en van iemand houden zonder dat je lijf meedoet. Waar ze samenvallen, is het een verrassing.',
+};

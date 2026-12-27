@@ -56,6 +56,13 @@ export function Instellingen({ s, active, onEdit, onAdd }: { s: State; active: P
       </section>
 
       <section className="stack">
+        <h2>Liefde</h2>
+        <Card>
+          <label className="switch" htmlFor="direct"><span className="col"><span>Directe taal over seks</span><span className="mute small">De teksten over lust en verlangen zonder omwegen. Voor volwassenen.</span></span><input id="direct" type="checkbox" checked={s.direct} onChange={(e) => setState({ direct: e.target.checked })} /></label>
+        </Card>
+      </section>
+
+      <section className="stack">
         <h2>Berekening</h2>
         <Card>
           <Row label="Dierenriem" value="Tropisch" /><Row label="Plaatsen" value="Hele tekens" /><Row label="Marge voor aspecten" value="3°, Maan 13°" />

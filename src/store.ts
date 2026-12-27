@@ -5,6 +5,8 @@ export type Feedback = 'ja' | 'deels' | 'nee';
 export type State = {
   profiles: Profile[]; activeId: string | null;
   modern: boolean; aiReading: boolean;
+  /** Onomwonden taal in het scherm Liefde; standaard uit, omdat de app met anderen gedeeld wordt. */
+  direct: boolean;
   /** Eigen locatie voor de planeeturen; null = de geboorteplaats van het profiel. */
   here: { lat: number; lng: number; tz: string } | null;
   /** Per profiel, per dag: klopte het rapport? */
@@ -12,7 +14,7 @@ export type State = {
 };
 
 const KEY = 'hemera.v1';
-const empty: State = { profiles: [], activeId: null, modern: false, aiReading: true, here: null, feedback: {} };
+const empty: State = { profiles: [], activeId: null, modern: false, aiReading: true, direct: false, here: null, feedback: {} };
 
 const validTz = (tz: unknown): tz is string => { if (typeof tz !== 'string') return false; try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 const num = (x: unknown, max: number): x is number => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= max;
@@ -32,7 +34,7 @@ export function sanitize(raw: any): State {
     // Oudere versies bewaarden de antwoorden zonder profiel; van wie die waren is niet te zeggen, dus die vervallen.
     if (f && typeof f === 'object') feedback[p.id] = Object.fromEntries(Object.entries(f).filter(([, v]) => v === 'ja' || v === 'deels' || v === 'nee')) as Record<string, Feedback>;
   }
-  return { profiles, activeId: profiles.some((p: Profile) => p.id === raw.activeId) ? raw.activeId : profiles[0]?.id ?? null, modern: raw.modern === true, aiReading: raw.aiReading !== false, here, feedback };
+  return { profiles, activeId: profiles.some((p: Profile) => p.id === raw.activeId) ? raw.activeId : profiles[0]?.id ?? null, modern: raw.modern === true, aiReading: raw.aiReading !== false, direct: raw.direct === true, here, feedback };
 }
 
 function load(): State {

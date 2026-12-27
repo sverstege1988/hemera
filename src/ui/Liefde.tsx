@@ -5,7 +5,7 @@ import { SIGNS, fmtLon } from '../core/zodiac';
 import { NAME, THE, THE_CAP, placeFull } from '../texts/nl';
 import { dayKey, parts } from '../core/tz';
 import { Card, Eyebrow, Src, Bar } from './common';
-import { VENUS_SIGN, VENUS_HOUSE, VENUS_WITH, MARS_ELEMENT, MARS_STATE, EROS_LORD, feelNow } from '../texts/love';
+import { VENUS_SIGN, VENUS_HOUSE, VENUS_WITH, MARS_ELEMENT, MARS_ELEMENT_DIRECT, VM_DIRECT, MARS_STATE, EROS_LORD, feelNow } from '../texts/love';
 import { sayReasons } from '../core/years';
 import { timingLine } from '../report';
 import { EventList, fmtY } from './Vooruit';
@@ -22,7 +22,7 @@ const VM: Record<string, string> = {
 };
 const YEAR_NOTE = { gunstig: 'heeft bij jou de wind mee', gemengd: 'staat er bij jou gemiddeld voor', zwaar: 'heeft het bij jou zwaar, dus reken op inzet' };
 
-export function Liefde({ chart, now }: { chart: Chart; now: Date }) {
+export function Liefde({ chart, now, direct }: { chart: Chart; now: Date; direct: boolean }) {
   const tz = chart.profile.tz, key = dayKey(now, tz);
   const L = useMemo(() => loveView(chart, now, key), [chart, key]);
   const place = (h: number | null) => (h ? `je ${h}e plaats: ${placeFull(h)}` : '');
@@ -60,14 +60,14 @@ export function Liefde({ chart, now }: { chart: Chart; now: Date }) {
 
       <section className="stack">
         <h2>Verlangen en seks</h2>
-        <p className="mute">Venus is wat je begeert en waar je van geniet; Mars is de lust die erop afgaat, het vuur in je lijf. Samen vertellen ze hoe seks en verlangen bij jou werken.</p>
+        <p className="mute">Venus is wat je begeert en waar je van geniet; Mars is de lust die erop afgaat, het vuur in je lijf. Samen vertellen ze hoe seks en verlangen bij jou werken.{direct ? '' : ' Wil je dit zonder omwegen lezen, zet dan bij Instellingen de directe taal aan.'}</p>
         <Card>
           <Eyebrow>Je lust · Mars in {SIGNS[L.mars.sign]}</Eyebrow>
-          <p className="lead">{MARS_ELEMENT[L.mars.element]}</p>
+          <p className="lead">{(direct ? MARS_ELEMENT_DIRECT : MARS_ELEMENT)[L.mars.element]}</p>
           {MARS_STATE[L.mars.state] && <p>{MARS_STATE[L.mars.state]}</p>}
           <div className="rule" />
           <Eyebrow>De vonk tussen Venus en Mars</Eyebrow>
-          <p>{VM[String(L.venusMars)]}</p>
+          <p>{(direct ? VM_DIRECT : VM)[String(L.venusMars)]}</p>
           <Src>Venus met Mars · Valens, Anthologieën I.19; Ptolemaeus, Tetrabiblos IV.5. Dat Mars bij begeerte hoort is oud; de uitwerking per element en de verwoording zijn van de app. Het achtste huis als huis van seks is een moderne lezing: klassiek gaat die plaats over dood en erfenis.</Src>
         </Card>
         {L.eros && (
@@ -89,7 +89,7 @@ export function Liefde({ chart, now }: { chart: Chart; now: Date }) {
           {L.feelings.slice(0, 5).map((f, i) => (
             <div className="asp" key={i}>
               <strong>{NAME[f.mover]} op je {f.target === 'eros' ? 'Lot van Eros' : `geboorte-${NAME[f.target]}`} · {f.aspect.kind.name}</strong>
-              <span>{feelNow(f.mover, f.target, f.hard, f.isReturn)}</span>
+              <span>{feelNow(f.mover, f.target, f.hard, f.isReturn, direct)}</span>
               <Bar value={f.aspect.strength} tone={f.hard ? 'warn' : 'gold'} />
               <span className="small mute">{timingLine({ strength: f.aspect.strength, applying: f.aspect.applying, exactAt: f.aspect.exactAt, endsAt: f.aspect.endsAt }, now)}</span>
             </div>
