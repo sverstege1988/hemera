@@ -40,7 +40,7 @@ export function rateLord(chart: Chart, lord: Planet): { rating: YearRating; poin
   if (sectBen) { pts += 1.5; reasons.push('is je grootste weldoener'); }
   else if (lord === 'jupiter' || lord === 'venus') { pts += 1; reasons.push('is van nature een weldoener'); }
   if (contrary) { pts -= 1.5; reasons.push('is voor jou de lastigste planeet'); }
-  else if (sectMal) { pts -= 0.5; reasons.push('is een boosdoener, maar werkt bij jou milder dan gewoonlijk'); }
+  else if (sectMal) { pts -= 0.5; reasons.push('is een boosdoener die bij jou milder werkt dan gewoonlijk'); }
   else if (lord === 'mars' || lord === 'saturn') { pts -= 1; reasons.push('is van nature een boosdoener'); }
   if (chart.timeKnown) {
     const h = houseOf(chart, chart.lons[lord]);
@@ -52,6 +52,15 @@ export function rateLord(chart: Chart, lord: Planet): { rating: YearRating; poin
 }
 
 /** De komende `n` levensjaren vanaf het lopende, elk met de planeet van het jaar en de loop van Jupiter en Saturnus. */
+const AGAINST = /zwak|verzwakt|lastigste|boosdoener|onder de stralen|moeilijke plaats|niet goed te beoordelen/;
+const join = (xs: string[]) => (xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' en ' + xs[xs.length - 1]);
+/** De redenen in één zinsdeel: eerst wat meezit, dan na 'maar' wat tegenzit. */
+export function sayReasons(reasons: string[]): string {
+  const pro = reasons.filter((r) => !AGAINST.test(r)), con = reasons.filter((r) => AGAINST.test(r));
+  if (!reasons.length) return 'heeft geen bijzondere steun of hinder';
+  return pro.length && con.length ? `${join(pro)}, maar ${join(con)}` : join(pro.length ? pro : con);
+}
+
 const cache = new Map<string, YearRow[]>();
 /** Zelfde uitkomst, maar per profiel en per dag maar één keer uitgerekend: de berekening kost een halve seconde. */
 export function yearsAheadCached(chart: Chart, now: Date, dayKey: string, n = 12): YearRow[] {

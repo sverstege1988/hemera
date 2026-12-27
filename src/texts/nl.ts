@@ -118,3 +118,6 @@ export const PHASE_MODERN = [
   'Ruim op, herzie en neem afscheid van wat niet werkte.',
   'Rust, word stil en sluit de cyclus af voordat de volgende begint.',
 ];
+
+/** Opsomming in een zin: a, b en c. */
+export const listNl = (xs: string[]) => (xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' en ' + xs[xs.length - 1]);

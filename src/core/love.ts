@@ -3,7 +3,7 @@ import { type Chart, houseOf } from './chart';
 import { profection } from './timelords';
 import { rateLord, yearsAheadCached, type YearRating } from './years';
 import { transitWindows, type LongEvent } from './longterm';
-import { bisect } from './aspects';
+import { bisect, findAspects, type Aspect } from './aspects';
 import { RULER, signOf } from './zodiac';
 import { NAME } from '../texts/nl';
 
@@ -21,17 +21,23 @@ export type LoveView = {
   /** Doorgangen over Venus en de heer van de zevende in het komende jaar, en het verblijf van Venus en Jupiter in de zevende plaats. */
   events: LongEvent[];
   years: LoveYear[];
+  /** Per heel teken: welke planeten met Venus samen staan of naar haar kijken. */
+  venusWith: { planet: 'sun' | 'moon' | 'mercury' | 'jupiter' | 'saturn'; rel: 'together' | 'soft' | 'hard' }[];
+  mars: { sign: number; element: number; state: 'strong' | 'weak' | 'plain' };
+  /** Lopende Venus, Mars, Jupiter en Saturnus op je geboorte-Venus, je geboorte-Mars en het Lot van Eros, binnen 3 graden. */
+  feelings: { mover: 'venus' | 'mars' | 'jupiter' | 'saturn'; target: 'venus' | 'mars' | 'eros'; hard: boolean; isReturn: boolean; aspect: Aspect }[];
+  transitVenus: { sign: number; house: number | null };
 };
 
 const SIGN_ASPECT: Record<number, 0 | 60 | 90 | 120 | 180> = { 0: 0, 2: 60, 10: 60, 3: 90, 9: 90, 4: 120, 8: 120, 6: 180 };
 const MOVER: Record<string, Planet> = { Venus: 'venus', Mars: 'mars', Jupiter: 'jupiter', Saturnus: 'saturn' };
 
-/** Beschrijvende tekst bij een doorgang in het scherm Liefde: geen advies, en geen woorden die hier een andere lading krijgen. */
-function loveText(mover: Planet, quality: LongEvent['quality'], hard: boolean, about: string): string {
-  if (mover === 'venus') return `Venus keert terug op dit punt: een paar dagen waarin plezier en toenadering ${about} makkelijker gaan.`;
-  if (mover === 'jupiter') return quality === 'good' ? `Ruimte en goede kansen ${about}.` : `Jupiter brengt iets goeds ${about}, maar het komt niet vanzelf.`;
-  if (mover === 'mars') return hard ? `Meer wrijving en ongeduld ${about}, en meer vuur.` : `Mars raakt dit punt zonder spanning: meer vaart en initiatief ${about}.`;
-  return hard ? `Afstand, ernst of vertraging ${about}.` : `Saturnus raakt dit punt zonder spanning: meer ernst en vastigheid ${about}.`;
+/** Tekst bij een doorgang in het scherm Liefde: warm, zonder advies. */
+function loveText(mover: Planet, quality: LongEvent['quality'], hard: boolean, onVenus: boolean): string {
+  if (mover === 'venus') return onVenus ? 'Venus keert terug op haar eigen plaats: een paar dagen waarin je zin hebt in nabijheid en toenadering vanzelf gaat.' : 'Venus raakt dit punt aan: een paar dagen waarin het tussen jou en een geliefde lichter en warmer gaat.';
+  if (mover === 'jupiter') return quality === 'good' ? 'Er komt ruimte en lucht in je liefdesleven: wat vastzat, kan gaan stromen.' : 'Jupiter brengt iets goeds in je liefdesleven, maar je moet er zelf naartoe.';
+  if (mover === 'mars') return hard ? 'Het schuurt en het brandt: meer ongeduld, meer ruzie, en ook meer vuur.' : 'Mars raakt dit punt zonder spanning: je durft, en je zet zelf de eerste stap.';
+  return hard ? 'Je voelt afstand of een rem, en het gaat trager dan je hart wil.' : 'Saturnus raakt dit punt zonder spanning: wat je voelt wordt ernstiger en vaster.';
 }
 
 export function loveView(chart: Chart, now: Date, dayKey: string): LoveView {
@@ -67,17 +73,16 @@ export function loveView(chart: Chart, now: Date, dayKey: string): LoveView {
     .filter((e) => e.quality !== 'mixed' || e.extra)
     .map((e) => {
       const mover = MOVER[e.title.split(' ')[0]] ?? 'venus';
-      const about = e.title.endsWith('geboorte-Venus') ? 'in de liefde' : 'rond een partner of vaste relatie';
       const hard = / (staat op|botst met|staat tegenover) /.test(e.title);
-      return { ...e, plain: loveText(mover, e.quality, hard, about) };
+      return { ...e, plain: loveText(mover, e.quality, hard, e.title.endsWith('geboorte-Venus')) };
     });
 
   // Venus en Jupiter in de zevende plaats: als zij er nu al staan, en elke keer dat zij er binnenkomen.
   if (s7 !== null) for (const p of ['venus', 'jupiter'] as Planet[]) {
     const leaveAfter = (from: number) => { let t = from; for (; t <= from + 400 * DAY; t += DAY) if (signOf(lon(p, new Date(t))) !== s7) break; return bisect((x) => (signOf(lon(p, new Date(x))) === s7 ? -1 : 1), t - DAY, t); };
     const text = (end: number) => (p === 'jupiter'
-      ? `Jupiter loopt tot ${new Date(end).toISOString().slice(0, 10).split('-').reverse().join('-')} door je zevende plaats. De overlevering leest dat als steun voor dit onderwerp.`
-      : 'Venus loopt enkele weken door je zevende plaats: een lichte steun voor dit onderwerp.');
+      ? `Jupiter loopt tot ${new Date(end).toISOString().slice(0, 10).split('-').reverse().join('-')} door je zevende plaats: er is ruimte voor iemand naast je. De overlevering leest dat als wind in de rug.`
+      : 'Venus loopt een paar weken door je zevende plaats: toenadering gaat lichter, en je hebt zin om dichtbij te zijn.');
     const push = (at: number, staysNow: boolean) => events.push({
       date: new Date(at), end: new Date(leaveAfter(at + DAY)), kind: 'ingress', quality: 'good', weight: p === 'jupiter' ? 0.6 : 0.3, extra: false,
       title: staysNow ? `${NAME[p]} staat nu in je zevende plaats` : `${NAME[p]} komt in je zevende plaats`, plain: text(leaveAfter(at + DAY)),
@@ -109,5 +114,22 @@ export function loveView(chart: Chart, now: Date, dayKey: string): LoveView {
     return { age: y.age, start: y.start, end: y.end, current: y.current, reasons, lord: y.lord, rating: y.rating };
   }).filter((y) => y.reasons.length > 0);
 
-  return { venus, venusMars, seventh, eros, now: nowLines, events, years };
+  const venusWith: LoveView['venusWith'] = [];
+  for (const p of ['saturn', 'jupiter', 'sun', 'moon', 'mercury'] as const) {
+    if (p === 'moon' && !chart.timeKnown) continue;
+    const d = (signOf(chart.lons[p]) - vs + 12) % 12;
+    if (d in SIGN_ASPECT) venusWith.push({ planet: p, rel: SIGN_ASPECT[d] === 0 ? 'together' : SIGN_ASPECT[d] === 90 || SIGN_ASPECT[d] === 180 ? 'hard' : 'soft' });
+  }
+  const ms2 = signOf(chart.lons.mars);
+  const mars = { sign: ms2, element: ms2 % 4, state: (chart.score.mars >= 4 ? 'strong' : chart.score.mars <= -4 ? 'weak' : 'plain') as 'strong' | 'weak' | 'plain' };
+  const pts: Record<string, number> = { venus: v, mars: chart.lons.mars };
+  if (eros) pts.eros = eros.lon;
+  const feelings: LoveView['feelings'] = [];
+  for (const [target, at] of Object.entries(pts)) for (const a of findAspects(['venus', 'mars', 'jupiter', 'saturn'], now, { sun: at }, true)) {
+    feelings.push({ mover: a.a as 'venus' | 'mars' | 'jupiter' | 'saturn', target: target as 'venus' | 'mars' | 'eros', isReturn: a.a === target && a.kind.angle === 0, hard: a.kind.angle === 90 || a.kind.angle === 180 || (a.kind.angle === 0 && (a.a === 'mars' || a.a === 'saturn')), aspect: a });
+  }
+  feelings.sort((x, y) => y.aspect.strength - x.aspect.strength);
+  const tv = lon('venus', now);
+
+  return { venus, venusMars, seventh, eros, now: nowLines, events, years, venusWith, mars, feelings, transitVenus: { sign: signOf(tv), house: houseOf(chart, tv) } };
 }

@@ -4,7 +4,8 @@ import { PLANETS, OUTER, type Planet, sunEvent, DAY } from '../core/astro';
 import { profection, releasing } from '../core/timelords';
 import { SIGNS, RULER, fmtLon, signOf } from '../core/zodiac';
 import { NAME, PLACES, MOON_PHASE, SOURCES, SUN_SIGN_MODERN } from '../texts/nl';
-import { plainChart, fmtShort } from '../report';
+import { plainChart, fmtShort, lifeAreas, planetLines } from '../report';
+import { Fold, Chip } from './common';
 import { parts } from '../core/tz';
 import { Card, Eyebrow, Row, Src } from './common';
 import type { State } from '../store';
@@ -64,6 +65,18 @@ export function Radix({ chart: c, s }: { chart: Chart; s: State }) {
         <Eyebrow>In gewone taal</Eyebrow>
         {plainChart(c).map((t, i) => <p key={i}>{t}</p>)}
       </Card>
+
+      <section className="stack">
+        <h2>{c.ascSign !== null ? 'Je leven per gebied' : 'Je planeten'}</h2>
+        <p className="mute">{c.ascSign !== null ? 'Twaalf gebieden, het belangrijkste voorop. Per gebied: wat er staat, welke planeet het bestuurt en hoe die ervoor staat. Een gebied zonder planeten is niet leeg: de planeet die het bestuurt vertelt dan het verhaal.' : 'Zonder geboortetijd zijn er geen levensgebieden te bepalen. Wel zegt elke planeet iets op zichzelf.'}</p>
+        {lifeAreas(c).map((a, i) => (
+          <Fold key={a.house} defaultOpen={i === 0} hint="Open of sluit" title={<span className="col"><span className="small mute">{a.house}e plaats · {a.sign}</span><span className="yeartitle">{a.title}</span><span className="small"><Chip tone={a.verdict === 'gunstig' ? 'gold' : a.verdict === 'zwaar' ? 'warn' : 'mute'}>{a.verdict === 'gunstig' ? 'Wind mee' : a.verdict === 'zwaar' ? 'Vraagt inzet' : 'Geeft en neemt'}</Chip></span></span>}>
+            {a.text.map((t, j) => <p key={j}>{t}</p>)}
+          </Fold>
+        ))}
+        {c.ascSign === null && <Card>{planetLines(c).map((l) => <p key={l.planet}>{l.text}</p>)}</Card>}
+        <p className="mute small">Het oordeel per gebied volgt uit de planeet die het bestuurt: haar waardigheid, de secte en de plaats waar zij staat. Die weging is een keuze van de app.</p>
+      </section>
 
       <section className="stack">
         <h2>Tijdheren</h2>

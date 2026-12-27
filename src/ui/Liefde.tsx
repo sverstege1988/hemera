@@ -4,18 +4,21 @@ import { loveView } from '../core/love';
 import { SIGNS, fmtLon } from '../core/zodiac';
 import { NAME, THE, THE_CAP, placeFull } from '../texts/nl';
 import { dayKey, parts } from '../core/tz';
-import { Card, Eyebrow, Src } from './common';
+import { Card, Eyebrow, Src, Bar } from './common';
+import { VENUS_SIGN, VENUS_HOUSE, VENUS_WITH, MARS_ELEMENT, MARS_STATE, EROS_LORD, feelNow } from '../texts/love';
+import { sayReasons } from '../core/years';
+import { timingLine } from '../report';
 import { EventList, fmtY } from './Vooruit';
 
-const RATE = { gunstig: 'staat er sterk voor', gemengd: 'staat er gemiddeld voor', zwaar: 'heeft het zwaar' };
+const RATE = { gunstig: 'staat er sterk voor', gemengd: 'staat er gemiddeld voor', zwaar: 'heeft bij jou tegenwind' };
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' en ' + xs[xs.length - 1]);
 const VM: Record<string, string> = {
-  '0': 'Venus en Mars staan in hetzelfde teken. De overlevering verbindt die twee samen met hartstocht en snel ontvlammen, en met onrust en rivaliteit in relaties.',
-  '60': 'Venus en Mars staan in tekens die elkaar steunen. De overlevering verbindt die twee samen met hartstocht; een soepel aspect geldt als de mildere vorm.',
-  '120': 'Venus en Mars staan in tekens die elkaar steunen. De overlevering verbindt die twee samen met hartstocht; een soepel aspect geldt als de mildere vorm.',
-  '90': 'Venus en Mars staan gespannen op elkaar. De overlevering verbindt die twee samen met hartstocht en met onrust in relaties; een gespannen aspect geldt als de scherpere vorm.',
-  '180': 'Venus en Mars staan tegenover elkaar. De overlevering verbindt die twee samen met hartstocht en met onrust in relaties; een gespannen aspect geldt als de scherpere vorm.',
-  'null': 'Venus en Mars staan in tekens die elkaar niet zien. De bronnen geven voor die stand geen gezamenlijke duiding.',
+  '0': 'Venus en Mars staan bij jou in hetzelfde teken: wat je aantrekt en wat je opwindt vallen samen. Je ontvlamt snel en helemaal. De overlevering verbindt dit tweetal met hartstocht, en ook met onrust en rivaliteit in relaties.',
+  '60': 'Venus en Mars steunen elkaar: bij jou gaan tederheid en lust hand in hand. Je kunt begeren zonder te verscheuren. De overlevering noemt deze twee samen hartstochtelijk; het soepele aspect geldt als de mildere vorm.',
+  '120': 'Venus en Mars steunen elkaar: bij jou gaan tederheid en lust hand in hand. Je kunt begeren zonder te verscheuren. De overlevering noemt deze twee samen hartstochtelijk; het soepele aspect geldt als de mildere vorm.',
+  '90': 'Venus en Mars staan gespannen op elkaar: wat je liefhebt en wat je opwindt botsen, en juist die wrijving maakt het heet. De overlevering verbindt deze twee met hartstocht en met onrust in relaties; dit is de scherpere vorm.',
+  '180': 'Venus en Mars staan tegenover elkaar: je wordt heen en weer getrokken tussen tederheid en honger, en je zoekt in de ander wat je in jezelf niet bij elkaar krijgt. De overlevering verbindt deze twee met hartstocht en met onrust in relaties; dit is de scherpere vorm.',
+  'null': 'Venus en Mars staan in tekens die elkaar niet zien. Bij jou kunnen liefde en lust los van elkaar bestaan: je kunt begeren zonder lief te hebben, en liefhebben zonder dat het brandt. De bronnen geven voor deze stand geen gezamenlijke duiding; dit is een afleiding.',
 };
 const YEAR_NOTE = { gunstig: 'heeft bij jou de wind mee', gemengd: 'staat er bij jou gemiddeld voor', zwaar: 'heeft het bij jou zwaar, dus reken op inzet' };
 
@@ -29,42 +32,79 @@ export function Liefde({ chart, now }: { chart: Chart; now: Date }) {
     <>
       <header className="head">
         <Eyebrow>Liefde</Eyebrow>
-        <h1>Venus {RATE[L.venus.rating]}</h1>
-        <p className="mute">Liefde als gevoel hoort klassiek bij Venus, een vaste partner bij de zevende plaats, en verlangen bij Venus samen met Mars en het Lot van Eros.</p>
+        <h1>Venus in {SIGNS[L.venus.sign]}</h1>
+        <p className="mute">Hoe jij liefhebt, wat je verlangt, en wanneer de liefde bij jou vooraan staat. Geschreven in de woorden van nu; in de kleine letters staat wat uit de oude bronnen komt en wat een duiding van nu is.</p>
       </header>
 
       <Card tone="gold">
-        <Eyebrow>Venus in je geboortehoroscoop</Eyebrow>
-        <p>Venus staat in {SIGNS[L.venus.sign]}{L.venus.house ? `, ${place(L.venus.house)}` : ''}. Zij {list(L.venus.reasons) || 'heeft geen bijzondere steun of hinder'}.</p>
+        <Eyebrow>Hoe jij liefhebt</Eyebrow>
+        <p className="lead">{VENUS_SIGN[L.venus.sign]}</p>
+        {L.venus.house && <p>{VENUS_HOUSE[L.venus.house - 1]}</p>}
+        <p>{L.venus.rating === 'gunstig' ? ([6, 8, 12].includes(L.venus.house ?? 0) ? 'Venus zelf is bij jou sterk: ook waar de liefde een omweg neemt, heb je veel te geven, en wat je vindt houdt stand.' : 'Liefde is voor jou een bron: je put eruit, en zij draagt je.') : L.venus.rating === 'zwaar' ? 'Liefde komt bij jou niet vanzelf. Wat je erin vindt, is zwaarbevochten en daarom diep van jou.' : 'Liefde geeft je veel, en vraagt ook iets terug.'}</p>
+        <p className="mute small">Waarom: Venus {RATE[L.venus.rating]} in je geboortehoroscoop. Zij {sayReasons(L.venus.reasons)}.</p>
         {L.venus.retro && <p className="mute">Zij liep bij je geboorte terug. Klassiek geldt dat als een verzwakking: wat Venus geeft komt trager of met een omweg.</p>}
-        <Src>Venus als aanduider van liefde en genoegen · Ptolemaeus, Tetrabiblos IV.5; Dorotheus, Carmen II</Src>
+        <Src>Venus als aanduider van liefde en genoegen · Ptolemaeus, Tetrabiblos IV.5; Dorotheus, Carmen II. De beschrijvingen per teken en per plaats staan zo niet in de oude bronnen: ze zijn van de app, afgeleid uit de aard van de tekens (Valens, Anthologieën I.2) en de betekenis van de plaatsen, met hedendaagse tekenduiding erbij. Klassiek is wel dat Venus zich in de 5e plaats verheugt.</Src>
       </Card>
 
-      {L.now.length > 0 && <Card><Eyebrow>Nu aan de beurt</Eyebrow>{L.now.map((t, i) => <p key={i}>{t}</p>)}<p className="mute small">In zo'n periode weegt alles rond liefde en relaties zwaarder dan anders.</p></Card>}
+      {L.venusWith.length > 0 && (
+        <section className="stack">
+          <h2>Wie er met je Venus meepraat</h2>
+          <Card>
+            {L.venusWith.map((w, i) => <p key={i}>{VENUS_WITH[w.planet][w.rel]}</p>)}
+            <Src>Venus in combinatie met de andere planeten · Valens, Anthologieën I.19; Ptolemaeus, Tetrabiblos IV.5. Valens beschrijft elke combinatie als geheel; het onderscheid tussen soepel en gespannen en de verwoording zijn van de app. De bronnen schrijven per geslacht; de app past ze op iedereen gelijk toe.</Src>
+          </Card>
+        </section>
+      )}
+
+      {L.now.length > 0 && <Card><Eyebrow>Nu aan de beurt</Eyebrow>{L.now.map((t, i) => <p key={i}>{t}</p>)}<p>In zo'n periode ligt je hart dichter aan de oppervlakte: wat met liefde te maken heeft, komt harder binnen.</p></Card>}
 
       <section className="stack">
         <h2>Verlangen en seks</h2>
+        <p className="mute">Venus is wat je begeert en waar je van geniet; Mars is de lust die erop afgaat. Samen vertellen ze hoe seks en verlangen bij jou werken.</p>
         <Card>
+          <Eyebrow>Je lust · Mars in {SIGNS[L.mars.sign]}</Eyebrow>
+          <p className="lead">{MARS_ELEMENT[L.mars.element]}</p>
+          {MARS_STATE[L.mars.state] && <p>{MARS_STATE[L.mars.state]}</p>}
+          <div className="rule" />
+          <Eyebrow>De vonk tussen Venus en Mars</Eyebrow>
           <p>{VM[String(L.venusMars)]}</p>
-          <p className="mute small">Het achtste huis als huis van seks is een moderne lezing; klassiek gaat die plaats over dood en erfenis.</p>
-          <Src>Venus met Mars · Valens, Anthologieën I.19; Ptolemaeus, Tetrabiblos IV.5. De bronnen schrijven per geslacht; de app past ze op iedereen gelijk toe.</Src>
+          <Src>Venus met Mars · Valens, Anthologieën I.19; Ptolemaeus, Tetrabiblos IV.5. Dat Mars bij begeerte hoort is oud; de uitwerking per element en de verwoording zijn van de app. Het achtste huis als huis van seks is een moderne lezing: klassiek gaat die plaats over dood en erfenis.</Src>
         </Card>
         {L.eros && (
           <Card>
             <Eyebrow>Lot van Eros · {fmtLon(L.eros.lon, false)}</Eyebrow>
-            <p>Paulus noemt dit het lot van verlangens uit eigen keuze, en van vriendschap en gunst. Het valt in {place(L.eros.house)}; {THE(L.eros.lord)} bestuurt het.</p>
-            <p className="mute small">Dat de plaats laat zien waar dat verlangen naar uitgaat, is een afleiding van de app.</p>
+            <p className="lead">{EROS_LORD[L.eros.lord]}</p>
+            <p>Paulus noemt dit het lot van verlangens uit eigen keuze, en van vriendschap en gunst. Het valt in {SIGNS[L.eros.sign]}, {place(L.eros.house)}; {THE(L.eros.lord)} bestuurt het.</p>
+            <p className="mute small">Dat de plaats en haar heer laten zien waar dat verlangen naar uitgaat, is een afleiding van de app.</p>
             <Src>Lot van Eros · Paulus Alexandrinus, Inleiding, over de zeven loten. Valens rekent het anders, van Fortuin naar Daimon.</Src>
           </Card>
         )}
+      </section>
+
+      <section className="stack">
+        <h2>Wat je nu voelt</h2>
+        <Card>
+          <p>Venus loopt nu door {SIGNS[L.transitVenus.sign]}{L.transitVenus.house ? `, ${place(L.transitVenus.house)}` : ''}. Daar ligt deze weken wat je aantrekt en waar je van geniet.</p>
+          {L.feelings.length === 0 && <p className="mute">Op dit moment raakt geen planeet je Venus, je Mars of je Lot van Eros van dichtbij. Je verlangen volgt zijn gewone loop.</p>}
+          {L.feelings.slice(0, 5).map((f, i) => (
+            <div className="asp" key={i}>
+              <strong>{NAME[f.mover]} op je {f.target === 'eros' ? 'Lot van Eros' : `geboorte-${NAME[f.target]}`} · {f.aspect.kind.name}</strong>
+              <span>{feelNow(f.mover, f.target, f.hard, f.isReturn)}</span>
+              <Bar value={f.aspect.strength} tone={f.hard ? 'warn' : 'gold'} />
+              <span className="small mute">{timingLine({ strength: f.aspect.strength, applying: f.aspect.applying, exactAt: f.aspect.exactAt, endsAt: f.aspect.endsAt }, now)}</span>
+            </div>
+          ))}
+          <Src>Doorgangen binnen 3 graden over Venus, Mars en het Lot van Eros. De verwoording is van de app.</Src>
+        </Card>
       </section>
 
       {L.seventh && (
         <section className="stack">
           <h2>Een vaste partner</h2>
           <Card>
-            <p>Je zevende plaats is {SIGNS[L.seventh.sign]}. {L.seventh.planets.length ? `Daar ${L.seventh.planets.length === 1 ? 'staat' : 'staan'} ${list(L.seventh.planets.map((p) => NAME[p]))}.` : 'Er staan geen planeten in.'}</p>
-            {venusRules7 ? <p>Venus bestuurt die plaats; hierboven staat hoe zij ervoor staat.</p> : <p>{THE_CAP(L.seventh.lord)} bestuurt die plaats, staat in {place(L.seventh.lordHouse)} en {RATE[L.seventh.rating]}. {L.seventh.reasons.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join('; ')}.</p>}
+            <p className="lead">Wie je naast je zoekt, lees je af aan je zevende plaats: {SIGNS[L.seventh.sign]}.</p>
+            <p>{L.seventh.planets.length ? `Daar ${L.seventh.planets.length === 1 ? 'staat' : 'staan'} ${list(L.seventh.planets.map((p) => NAME[p]))}: ${L.seventh.planets.some((p) => p === 'venus' || p === 'jupiter') ? 'er is warmte en geluk te vinden in samen zijn' : ''}${L.seventh.planets.some((p) => p === 'venus' || p === 'jupiter') && L.seventh.planets.some((p) => p === 'mars' || p === 'saturn') ? ', en ' : ''}${L.seventh.planets.some((p) => p === 'mars' || p === 'saturn') ? 'het gaat er niet zonder wrijving of ernst aan toe' : ''}${L.seventh.planets.every((p) => p === 'sun' || p === 'moon' || p === 'mercury') ? 'een ander is voor jou een spiegel en een gesprekspartner' : ''}.` : 'Er staan geen planeten in; de planeet die de plaats bestuurt vertelt het verhaal.'}</p>
+            {venusRules7 ? <p>Venus bestuurt die plaats: bij jou vallen liefde en een vaste partner samen. Hoe zij ervoor staat, lees je bovenaan.</p> : <><p>{THE_CAP(L.seventh.lord)} gaat over die plaats, en staat in {place(L.seventh.lordHouse)}. Hoe {THE(L.seventh.lord)} erbij staat, kleurt wat je met iemand opbouwt{L.seventh.rating === 'gunstig' ? ': dat heeft bij jou de wind mee.' : L.seventh.rating === 'zwaar' ? ': dat vraagt bij jou geduld, en wordt er sterker van.' : ': dat geeft en neemt.'}</p><p className="mute small">Waarom: {THE(L.seventh.lord)} {sayReasons(L.seventh.reasons)}.</p></>}
             <Src>De zevende plaats en haar heer · Dorotheus, Carmen II (over het huwelijk)</Src>
           </Card>
         </section>
@@ -91,7 +131,7 @@ export function Liefde({ chart, now }: { chart: Chart; now: Date }) {
         <EventList events={L.events} now={now} tz={tz} withYear />
       </section>
       {!chart.timeKnown && <p className="mute small">Zonder geboortetijd ontbreken de zevende plaats en het Lot van Eros; die hangen af van de ascendant.</p>}
-      <p className="mute small">Dit is astrologische overlevering: geen bewezen voorspelling en geen relatieadvies.</p>
+      <p className="mute small">De oude teksten schrijven over liefde en seks vaak plat en streng. Hier staat die leer in de woorden van nu, aangevuld met hedendaagse duiding. Het blijft overlevering: geen bewezen voorspelling en geen relatieadvies.</p>
     </>
   );
 }

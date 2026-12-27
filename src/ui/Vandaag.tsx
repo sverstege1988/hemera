@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Chart } from '../core/chart';
 import { dayFacts, dayScores, type Item } from '../core/day';
-import { buildReport, timingLine, fmtShort } from '../report';
+import { buildReport, timingLine, fmtShort, narrative } from '../report';
 import { clock, parts, dayKey, startOfDay, zonedToUtc } from '../core/tz';
 import { DAY } from '../core/astro';
 import { NAME } from '../texts/nl';
@@ -54,7 +54,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const marked = allHours.filter((h) => h.mark && !h.early && parts(h.start, loc.tz).h >= 5);
   const when = (h: { start: Date; end: Date }) => (offset < 0 || (offset === 0 && h.end.getTime() <= now.getTime()) ? 'voorbij' : offset === 0 && h.start.getTime() <= now.getTime() ? 'nu' : '');
   // Voor een andere dag dan vandaag: 'vandaag' in de teksten wordt 'die dag'.
-  const say = (t: string) => (offset === 0 ? t : t.replace(/\bVandaag\b/g, 'Die dag').replace(/\bvandaag\b/g, 'die dag').replace('Niets wat niet tot morgen kan wachten.', 'Niets wat niet een dag kon wachten.'));
+  const say = (t: string) => (offset === 0 ? t : t.replace(/\bVandaag\b/g, 'Die dag').replace(/\bvandaag\b/g, 'die dag').replace('Niets wat niet tot morgen kan wachten.', 'Niets wat niet een dag kon wachten.').replace(/\bDeze weken\b/g, 'In die weken').replace(/\bdeze weken\b/g, 'in die weken').replace(/\bdeze maand\b/g, 'die maand').replace(/ nu /g, ' dan '));
   const wd = f.hours ? DAY_RULER.indexOf(f.hours.dayRuler) : parts(moment, loc.tz).weekday;
 
   const [reading, setReading] = useState<Reading | null>(null);
@@ -118,6 +118,12 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
         <div className="kort"><span className="warn">Pas op met</span><span>{say(r.watchOut)}</span></div>
         <div className="kort"><span className="gold">Beste moment</span><span>{say(r.bestMoment)}</span></div>
         {r.theseWeeks && <div className="kort"><span className="mute">Achtergrond</span><span>{r.theseWeeks}</span></div>}
+      </Card>
+
+      <Card>
+        <Eyebrow>Toelichting</Eyebrow>
+        {narrative(f, offset === 0 ? moment : f.hours?.sunrise ?? moment, offset === 0).map((t, i) => <p key={i}>{say(t)}</p>)}
+        <Src>Uitgeschreven uit de regels van deze dag; de onderbouwing per regel staat verderop.</Src>
       </Card>
 
       {reading && (

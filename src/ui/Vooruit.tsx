@@ -9,6 +9,7 @@ import { NAME, THE, THE_CAP, PLACES, placeFull, NATURE, WEEKDAYS, MEANS, SOURCES
 import { fmtShort, span } from '../report';
 import { parts } from '../core/tz';
 import { Card, Eyebrow, Fold, Row, Src } from './common';
+import { rateLord, sayReasons } from '../core/years';
 
 const DIGN_NL: Record<string, string> = { domicilie: 'eigen huis', verhoging: 'verhoging', tripliciteit: 'tripliciteit', termen: 'eigen termen', decaan: 'eigen decaan', ballingschap: 'ballingschap', val: 'in val' };
 export const topic = (h: number | null, sign: number) => (h ? PLACES[h - 1].topic : NATURE[RULER[sign]]);
@@ -73,6 +74,21 @@ export function Maand({ chart, loc, now, days, onPick }: { chart: Chart; loc: Fa
         <Src>{SOURCES.profection}</Src>
       </Card>
 
+      <Card>
+        <Eyebrow>Het verhaal van deze maand</Eyebrow>
+        {(() => {
+          const r = rateLord(chart, prof.monthLord), g = m.days.filter((d) => d.verdict === 'gunstig').length, l = m.days.filter((d) => d.verdict === 'lastig').length;
+          const heavy = [...m.events].filter((e) => e.quality === 'good' || e.quality === 'bad').sort((a, b) => b.weight - a.weight).slice(0, 3).sort((a, b) => a.date.getTime() - b.date.getTime());
+          const moons = m.events.filter((e) => e.kind === 'lunation' || e.kind === 'eclipse').slice(0, 2);
+          return (<>
+            <p>Tot {fmtShort(prof.monthEnd, tz)} ligt de nadruk op {topic(prof.monthHouse, prof.monthSign)}. {THE_CAP(prof.monthLord)} voert de maand.{r.reasons.length ? ` ${THE_CAP(prof.monthLord)} ${sayReasons(r.reasons)}.` : ''} {r.rating === 'gunstig' ? 'Dat is een planeet die het bij jou goed doet: dit onderwerp loopt deze weken makkelijker dan anders.' : r.rating === 'zwaar' ? 'Dat is een planeet die het bij jou zwaar heeft: dit onderwerp vraagt deze weken geduld en inzet.' : 'Dat is een planeet die bij jou geeft en neemt: reken op vooruitgang met haken en ogen.'}</p>
+            <p>Van de komende dertig dagen komen er {g} gunstig uit en {l} lastig; de rest is rustig of gemengd. {best.length ? `De sterkste dag is ${dayName(best[0].date)}${best[0].topic ? `, voor ${best[0].topic}` : ''}.` : 'Geen dag steekt er duidelijk bovenuit.'} {worst.length ? `De lastigste is ${dayName(worst[0].date)}${worst[0].topic ? `, rond ${worst[0].topic}` : ''}.` : ''}</p>
+            {heavy.length > 0 && <p>De momenten die het zwaarst wegen: {heavy.map((e) => `${fmtShort(e.date, tz)}, ${e.title}`).join('; ')}. De uitleg per moment staat hieronder.</p>}
+            {moons.length > 0 && <p>{moons.map((e) => `${e.title} op ${fmtShort(e.date, tz)}: ${e.plain.charAt(0).toLowerCase() + e.plain.slice(1)}`).join(' ')}</p>}
+          </>);
+        })()}
+      </Card>
+
       <section className="stack">
         <h2>Dag voor dag</h2>
         <Card>
@@ -90,7 +106,7 @@ export function Maand({ chart, loc, now, days, onPick }: { chart: Chart; loc: Fa
               );
             })}
           </div>
-          <p className="mute small">Goud is gunstig, rood is lastig, grijs is gemengd; de meeste dagen zijn rustig en blijven donker. Tik op een dag voor het volledige rapport.</p>
+          <p className="mute small">Goud is gunstig, rood is lastig, grijs is gemengd; rustige dagen blijven donker. Tik op een dag voor het volledige rapport.</p>
         </Card>
         <Card>
           <div className="kort first"><span className="gold">Beste dagen</span><span>{best.length ? best.map((d) => `${dayName(d.date)}${d.topic ? ` (${d.topic})` : ''}`).join('; ') + '.' : 'Geen uitgesproken sterke dagen.'}</span></div>
@@ -131,6 +147,22 @@ export function Jaar({ chart, now }: { chart: Chart; now: Date }) {
         <Row label="draait om" value={topic(y.next.house, y.next.sign)} />
         <Row label="met als planeet van het jaar" value={NAME[y.next.lord]} tone="gold" />
         <Src>{SOURCES.profection}</Src>
+      </Card>
+
+      <Card>
+        <Eyebrow>Het verhaal van dit jaar</Eyebrow>
+        {(() => {
+          const r = rateLord(chart, prof.yearLord), rn = rateLord(chart, y.next.lord);
+          const heavy = [...y.events].filter((e) => e.quality === 'good' || e.quality === 'bad').sort((a, b) => b.weight - a.weight).slice(0, 3).sort((a, b) => a.date.getTime() - b.date.getTime());
+          const cur = y.months.find((mo) => mo.current), idx = cur ? y.months.indexOf(cur) : 0, nextMo = y.months[idx + 1];
+          return (<>
+            <p>{r.rating === 'gunstig' ? 'Dit is een jaar met de wind mee.' : r.rating === 'zwaar' ? 'Dit is een jaar dat inzet vraagt.' : 'Dit is een jaar met twee kanten.'} Het gaat over {yearTopic}, en {THE(prof.yearLord)} voert het.{r.reasons.length ? ` ${THE_CAP(prof.yearLord)} ${sayReasons(r.reasons)}.` : ''} Wat je dit jaar rond dit onderwerp begint of afsluit, heeft meer gewicht dan in andere jaren.</p>
+            <p>{y.slow.map((sl) => `${NAME[sl.planet]} loopt${sl.until ? ` tot ${fmtY(sl.until, tz)}` : ''} door ${SIGNS[sl.sign]}${sl.house ? `, je ${sl.house}e plaats` : ''}: ${sl.planet === 'jupiter' ? 'daar kan het meezitten' : 'daar is extra inzet nodig'}, rond ${topic(sl.house, sl.sign)}.`).join(' ')}</p>
+            {cur && <p>Je zit nu in de {idx + 1}e van de twaalf maanden van dit jaar, met de nadruk op {topic(cur.house, cur.sign)}.{nextMo ? ` Vanaf ${fmtShort(nextMo.start, tz)} verschuift die naar ${topic(nextMo.house, nextMo.sign)}.` : ''}</p>}
+            {heavy.length > 0 && <p>De momenten die het zwaarst wegen in de komende twaalf maanden: {heavy.map((e) => `${fmtY(e.date, tz)}, ${e.title}`).join('; ')}. De uitleg per moment staat verderop.</p>}
+            <p>Vanaf {fmtY(y.next.start, tz)} begint een nieuw jaar, over {topic(y.next.house, y.next.sign)}, onder {THE(y.next.lord)}. {rn.rating === 'gunstig' ? 'Dat jaar heeft bij jou de wind mee.' : rn.rating === 'zwaar' ? 'Dat jaar vraagt bij jou meer inzet.' : 'Dat jaar heeft bij jou twee kanten.'}</p>
+          </>);
+        })()}
       </Card>
 
       {zr && (
