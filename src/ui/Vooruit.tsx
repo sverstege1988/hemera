@@ -8,13 +8,25 @@ import { SIGNS, RULER, signOf } from '../core/zodiac';
 import { NAME, THE, THE_CAP, PLACES, placeFull, NATURE, WEEKDAYS, MEANS, SOURCES } from '../texts/nl';
 import { fmtShort, span } from '../report';
 import { parts } from '../core/tz';
-import { Card, Eyebrow, Fold, Row, Src } from './common';
+import { Card, Eyebrow, Fold, Row, Src, Bar } from './common';
 import { rateLord, sayReasons } from '../core/years';
 
 const DIGN_NL: Record<string, string> = { domicilie: 'eigen huis', verhoging: 'verhoging', tripliciteit: 'tripliciteit', termen: 'eigen termen', decaan: 'eigen decaan', ballingschap: 'ballingschap', val: 'in val' };
 export const topic = (h: number | null, sign: number) => (h ? PLACES[h - 1].topic : NATURE[RULER[sign]]);
 const tone = (q: LongEvent['quality']) => (q === 'good' ? 'gold' : q === 'bad' ? 'warn' : 'mute');
 export const fmtY = (d: Date, tz: string) => `${fmtShort(d, tz)} ${parts(d, tz).y}`;
+
+/** Waar een klassieke doorgang nu staat: nog niet begonnen, toenemend naar exact, afnemend, of voorbij. */
+function phase(e: LongEvent, now: Date): string {
+  const t = now.getTime();
+  if (e.start && e.start.getTime() > t) return `Nog niet begonnen: begint over ${span(now, e.start)}.`;
+  if (e.end && e.end.getTime() <= t) return 'Voorbij.';
+  // De richting komt uit de stand zelf: wordt de afstand tot exact morgen kleiner of groter?
+  const closing = e.dist ? e.dist(t + 86400000) < e.dist(t) : e.date.getTime() > t;
+  if (closing) return e.date.getTime() > t ? `Neemt toe: exact over ${span(now, e.date)}.` : 'Komt weer dichterbij.';
+  if (e.date.getTime() > t) return `Neemt nu af, maar komt terug: exact over ${span(now, e.date)}.`;
+  return e.end ? `Neemt af: voorbij over ${span(now, e.end)}.` : 'Neemt af, maar blijft nog binnen de marge.';
+}
 
 export function EventList({ events, now, tz, withYear }: { events: LongEvent[]; now: Date; tz: string; withYear?: boolean }) {
   if (events.length === 0) return <p className="mute">Geen bijzondere momenten in deze periode.</p>;
@@ -27,6 +39,7 @@ export function EventList({ events, now, tz, withYear }: { events: LongEvent[]; 
           : `${f(e.date, tz)}${e.date.getTime() > now.getTime() ? ` · over ${span(now, e.date)}` : ''}`;
         return (
           <Fold key={i} title={<span className="col"><span className="small mute num">{f(e.date, tz)}{e.extra ? ' · telt extra' : ''}</span><span><span className={`dot ${tone(e.quality)}`} aria-hidden="true" />{e.title}</span><span className="mute small">{e.plain}</span></span>}>
+          {e.kind === 'transit' && <><Bar value={Math.min(1, e.weight)} tone={tone(e.quality)} /><p className="small"><strong>{phase(e, now)}</strong></p></>}
           <p className="small">{when}</p>
           <p className="mute">{e.why}</p>
           <Src>{e.source}</Src>

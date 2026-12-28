@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import type { Chart } from '../core/chart';
-import { modernMonth, modernLove, modernNatal } from '../core/modern';
+import { modernMonth, modernLove, modernNatal, modernYears } from '../core/modern';
 import { SIGNS, SIGN_GLYPH } from '../core/zodiac';
-import { NAME_M, THE_M, HOUSE_M, SIGN_STYLE, MOON_SIGN, NEW_MOON, FULL_MOON, RETRO, ECLIPSE_M, DESC_SIGN, LOVE_HOUSE, HOUSE_RULER_M, VENUS_ASPECT, MARS_ASPECT, VISIT, LOVE_TRANSIT, DESC_TRANSIT } from '../texts/modern';
+import { NAME_M, THE_M, ON_M, YEAR, HOUSE_M, SIGN_STYLE, MOON_SIGN, NEW_MOON, FULL_MOON, RETRO, ECLIPSE_M, DESC_SIGN, LOVE_HOUSE, HOUSE_RULER_M, VENUS_ASPECT, MARS_ASPECT, VISIT, LOVE_TRANSIT, DESC_TRANSIT } from '../texts/modern';
 import { VENUS_SIGN, MARS_ELEMENT, MARS_ELEMENT_DIRECT } from '../texts/love';
 import { WEEKDAYS } from '../texts/nl';
 import { fmtShort } from '../report';
 import { clock, dayKey, parts } from '../core/tz';
-import { Card, Eyebrow, Src, Bar } from './common';
+import { Card, Eyebrow, Src, Bar, Fold } from './common';
 import { Hit, PassRow } from './Modern';
 
 const TOUCH = { venus: 'hoe je liefhebt en wat je aantrekt', mars: 'je verlangen en je lust', moon: 'wat je nodig hebt om je veilig te voelen' };
@@ -102,7 +102,7 @@ export function ModernMaand({ chart, now, tz, onPick }: { chart: Chart; now: Dat
         <h2>Doorgangen die exact worden</h2>
         <p className="mute">De zwaarste van Zon, Mercurius, Venus en Mars, en alle trage. Op volgorde; tik voor de periode en waarom het weegt.</p>
         {M.passes.length === 0 && <Card><p className="mute">Geen exacte doorgangen in deze periode.</p></Card>}
-        {M.passes.map((p, i) => <PassRow key={i} p={p} tz={tz} house={houseOf(p.target)} within="deze dertig dagen" />)}
+        {M.passes.map((p, i) => <PassRow key={i} p={p} tz={tz} house={houseOf(p.target)} within="deze dertig dagen" now={now} />)}
       </section>
       <p className="mute small">Moderne astrologie beschrijft beleving, geen gebeurtenissen. Het is een duiding, geen bewezen voorspelling en geen psychologisch of medisch advies.</p>
     </>
@@ -203,13 +203,51 @@ export function ModernLiefde({ chart, now, tz, direct }: { chart: Chart; now: Da
           if (p.target === 'asc') {
             // Een oppositie met de ascendant is een samenstand met de descendant: het punt van de ander tegenover je.
             const desc = p.kind.angle === 180;
-            return <PassRow key={i} p={p} tz={tz} house={desc ? 7 : 1} title={desc ? `${NAME_M[p.mover]} over je descendant` : undefined} line={desc ? DESC_TRANSIT[p.mover] : undefined} touches={desc ? 'wie je tegenover je zoekt en hoe je je verbindt' : undefined} />;
+            return <PassRow key={i} p={p} tz={tz} house={desc ? 7 : 1} title={desc ? `${NAME_M[p.mover]} over je descendant` : undefined} line={desc ? DESC_TRANSIT[p.mover] : undefined} touches={desc ? 'wie je tegenover je zoekt en hoe je je verbindt' : undefined} now={now} />;
           }
           const t = p.target as 'venus' | 'mars' | 'moon';
-          return <PassRow key={i} p={p} tz={tz} house={null} line={LOVE_TRANSIT[t][p.mover][p.valence === 'flow' ? 0 : 1]} touches={TOUCH[t]} />;
+          return <PassRow key={i} p={p} tz={tz} house={null} line={LOVE_TRANSIT[t][p.mover][p.valence === 'flow' ? 0 : 1]} touches={TOUCH[t]} now={now} />;
         })}
       </section>
       <p className="mute small">Moderne astrologie beschrijft je eigen beleving. Het is een duiding, geen bewezen voorspelling, en geen relatie- of psychologisch advies. Over wat een ander voelt of wil zegt het niets.</p>
+    </>
+  );
+}
+
+export function ModernJaren({ chart, now, tz }: { chart: Chart; now: Date; tz: string }) {
+  const key = dayKey(now, tz);
+  const rows = useMemo(() => modernYears(chart, now, tz, key), [chart, key, tz]);
+  const N = useMemo(() => modernNatal(chart), [chart]);
+  const houseOf = (pt: string) => (pt === 'asc' ? 1 : pt === 'mc' ? 10 : N.planets.find((x) => x.body === pt)?.house ?? null);
+  const passName = (p: (typeof rows)[number]['passes'][number]) => (p.mover === p.target && p.kind.angle === 0 ? `de ${NAME_M[p.mover]}-terugkeer` : p.mover === p.target && p.kind.angle === 180 ? `de ${NAME_M[p.mover]}-oppositie` : `${NAME_M[p.mover]} ${p.kind.name} ${ON_M(p.target)}`);
+  const max = Math.max(1, ...rows.map((r) => r.flow + r.friction));
+  const heavy = [...rows].sort((a, b) => (b.lead?.weight ?? 0) - (a.lead?.weight ?? 0))[0];
+
+  return (
+    <>
+      <header className="head">
+        <Eyebrow tone="mod">De komende {rows.length} jaar · modern</Eyebrow>
+        <h1>{heavy.lead ? `${heavy.year} weegt het zwaarst: ${YEAR[heavy.theme].title.toLowerCase()}` : 'Jaren zonder grote verschuivingen'}</h1>
+        <p className="mute">Per jaar de trage planeten die dan een exact aspect maken met je geboortehoroscoop: het thema, hoe zwaar het weegt en waarom.</p>
+      </header>
+      <Card tone="mod">
+        <Eyebrow tone="mod">Hoe je dit leest</Eyebrow>
+        <p>Het thema van een jaar komt van het zwaarste aspect: hoe trager de planeet, hoe belangrijker het doel (Zon, Maan, ascendant, midhemel) en hoe harder het aspect, hoe zwaarder. De balk toont hoeveel er dat jaar beweegt, vergeleken met de andere jaren.</p>
+      </Card>
+      <section className="stack">
+        {rows.map((r) => {
+          const total = r.flow + r.friction;
+          return (
+            <Fold key={r.year} big defaultOpen={r.current} hint={`${r.passes.length} ${r.passes.length === 1 ? 'doorgang' : 'doorgangen'}`} title={<span className="col"><span>{r.year}{r.current ? ' · nu' : ''} · {YEAR[r.theme].title}</span><span className="mute small">{r.lead ? `Zwaarste: ${passName(r.lead)}.` : 'Geen exacte doorgangen van trage planeten.'}</span></span>}>
+              <p>{YEAR[r.theme].text}</p>
+              <Bar value={total / max} tone={r.friction > r.flow * 1.2 ? 'warn' : r.flow > r.friction * 1.2 ? 'gold' : 'mute'} />
+              <p className="small">{total === 0 ? 'Er beweegt dit jaar weinig in de lange lijnen.' : r.friction > r.flow * 1.2 ? 'Het zwaartepunt ligt bij aspecten die schuren: een jaar dat iets van je vraagt.' : r.flow > r.friction * 1.2 ? 'Het zwaartepunt ligt bij aspecten die stromen: wat verandert, gaat grotendeels met je mee.' : 'Stromen en schuren houden elkaar in evenwicht.'}</p>
+              {r.passes.map((p, i) => <PassRow key={i} p={p} tz={tz} house={houseOf(p.target)} within="deze jaren" now={now} />)}
+            </Fold>
+          );
+        })}
+      </section>
+      <p className="mute small">Moderne astrologie beschrijft beleving, geen gebeurtenissen. Het is een duiding, geen bewezen voorspelling en geen psychologisch of medisch advies.</p>
     </>
   );
 }

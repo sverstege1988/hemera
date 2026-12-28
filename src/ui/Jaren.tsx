@@ -5,7 +5,7 @@ import { dayKey } from '../core/tz';
 import { SIGNS, RULER } from '../core/zodiac';
 import { NAME, THE_CAP, SOURCES } from '../texts/nl';
 import { parts } from '../core/tz';
-import { fmtShort } from '../report';
+import { fmtShort, span as span_ } from '../report';
 import { Card, Chip, Eyebrow, Fold, Src } from './common';
 import { topic, fmtY } from './Vooruit';
 
@@ -29,7 +29,7 @@ export function Jaren({ chart, now }: { chart: Chart; now: Date }) {
   return (
     <>
       <header className="head">
-        <Eyebrow>De komende twaalf jaar</Eyebrow>
+        <Eyebrow>De komende twaalf jaar · klassiek</Eyebrow>
         <h1>Elk levensjaar zijn eigen onderwerp en planeet</h1>
         <p className="mute">{noTime ? 'Zonder geboortetijd telt de app vanaf het teken van je Zon: elk jaar één teken verder, na twaalf jaar weer terug. De onderwerpen zijn dan die van de planeet van het jaar, niet van een plaats in je radix.' : 'De telling begint bij je rijzende teken en schuift elk jaar één teken op; na twaalf jaar is zij weer terug. Daardoor ligt voor elk jaar vast waar het over gaat en welke planeet het voert.'}</p>
       </header>
@@ -62,6 +62,7 @@ export function Jaren({ chart, now }: { chart: Chart; now: Date }) {
                   <span className="small mute num">{fmtShort(e.first, tz)} {parts(e.first, tz).y}{e.times > 1 ? ` – ${fmtShort(e.last, tz)} ${parts(e.last, tz).y} · ${e.times} keer exact` : ''}{e.extra ? ' · telt extra' : ''}</span>
                   <span><span className={`dot ${e.quality === 'good' ? 'gold' : 'warn'}`} aria-hidden="true" />{e.title}</span>
                   <span className="mute small">{e.plain}</span>
+                  <span className="small"><strong>{e.last.getTime() < now.getTime() ? 'Voorbij.' : e.first.getTime() > now.getTime() ? `Nog niet begonnen: exact over ${span_(now, e.first)}.` : 'Loopt nu: tussen de exacte momenten in.'}</strong> <span className="mute">{e.extra ? 'Weegt zwaar: de planeet van dat jaar is erbij betrokken.' : e.times > 1 ? 'Weegt zwaarder dan één doorgang: het aspect komt terug.' : 'Gewoon gewicht.'}</span></span>
                 </div>
               ))}
               <Src>{SOURCES.profection} · {SOURCES.transit}</Src>
@@ -90,6 +91,7 @@ export function Jaren({ chart, now }: { chart: Chart; now: Date }) {
         </section>
       )}
       {noTime && <p className="mute small">De grotere levenshoofdstukken ontbreken hier: die worden berekend vanaf een punt dat van de geboortetijd afhangt.</p>}
+      <p className="mute small">Waarom deze doorgangen: Jupiter (steun) en Saturnus (tegenwind) maken binnen drie graden een aspect met een geboortestand; alleen wat duidelijk steunt of tegenwerkt staat erbij.</p>
       <p className="mute small">Dit is astrologische overlevering: geen bewezen voorspelling en geen medisch, financieel of juridisch advies.</p>
     </>
   );

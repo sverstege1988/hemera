@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Chart } from '../core/chart';
+import { houseOf, type Chart } from '../core/chart';
 import { dayFacts, dayScores, type Item } from '../core/day';
 import { buildReport, timingLine, fmtShort, narrative } from '../report';
 import { clock, parts, dayKey, startOfDay, zonedToUtc } from '../core/tz';
-import { DAY } from '../core/astro';
+import { DAY, lon } from '../core/astro';
 import { NAME } from '../texts/nl';
 import { SIGNS, signOf } from '../core/zodiac';
-import { THE, THE_CAP, PLACES, NATURE, DAY_OF, WEEKDAYS, MOON_PHASE, SOURCES } from '../texts/nl';
+import { placeFull, THE, THE_CAP, PLACES, NATURE, DAY_OF, WEEKDAYS, MOON_PHASE, SOURCES } from '../texts/nl';
 import { DAY_RULER } from '../core/hours';
 import { Card, Eyebrow, Fold, Src, Bar, useNow } from './common';
 import { setState, type State, type Feedback } from '../store';
@@ -15,8 +15,10 @@ import { Maan } from './Maan';
 import { Jaren } from './Jaren';
 import { Liefde } from './Liefde';
 import { LiefdeDag } from './LiefdeDag';
-import { Leeswijze, ModernDag, ModernJaar } from './Modern';
-import { ModernMaand, ModernLiefde } from './ModernMeer';
+import { Periodes, NuInJeLeven } from './Periodes';
+import { Leeswijze, ModernDag, ModernJaar, MaanVandaag } from './Modern';
+import { ModernMaand, ModernLiefde, ModernJaren } from './ModernMeer';
+import { Standen } from './Standen';
 
 type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
 
@@ -26,7 +28,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const now = useNow();
   // De gekozen dag wordt als datum onthouden, zodat hij bij middernacht niet ongemerkt een dag opschuift.
   const [pick, setPick] = useState<string | null>(null);
-  const [view, setView] = useState<'dag' | 'maand' | 'jaar' | 'jaren' | 'maan' | 'liefde'>('dag');
+  const [view, setView] = useState<'dag' | 'standen' | 'periodes' | 'maand' | 'jaar' | 'jaren' | 'maan' | 'liefde'>('dag');
   useEffect(() => { setPick(null); setView('dag'); }, [p.id]);
 
   const days = useMemo(() => dayScores(chart, now, loc, 30), [chart, dayKey(now, loc.tz), loc.lat, loc.lng, loc.tz]);
@@ -87,14 +89,15 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const seg = (<>
     <Leeswijze s={s} />
     <div className="seg scroll" role="group" aria-label="Onderdeel" ref={segRef}>
-      {(['dag', 'maand', 'jaar', 'jaren', 'maan', 'liefde'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : v === 'jaren' ? 'Jaren' : v === 'maan' ? 'Maan' : 'Liefde'}</button>)}
+      {(['dag', 'standen', 'periodes', 'maand', 'jaar', 'jaren', 'maan', 'liefde'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'standen' ? 'Standen' : v === 'periodes' ? 'Periodes' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : v === 'jaren' ? 'Jaren' : v === 'maan' ? 'Maan' : 'Liefde'}</button>)}
     </div>
   </>);
-  const onlyClassic = s.modern ? <p className="mute small">Dit overzicht bestaat alleen in de klassieke leeswijze.</p> : null;
+  if (view === 'periodes') return <>{seg}<Periodes chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
   if (view === 'maand' && s.modern) return <>{seg}<ModernMaand chart={chart} now={now} tz={loc.tz} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'jaar') return <>{seg}{s.modern ? <ModernJaar chart={chart} now={now} /> : <Jaar chart={chart} now={now} />}</>;
-  if (view === 'jaren') return <>{seg}{onlyClassic}<Jaren chart={chart} now={now} /></>;
+  if (view === 'jaren' && s.modern) return <>{seg}<ModernJaren chart={chart} now={now} tz={loc.tz} /></>;
+  if (view === 'jaren') return <>{seg}<Jaren chart={chart} now={now} /></>;
   if (view === 'liefde' && s.modern) return <>{seg}<ModernLiefde chart={chart} now={now} tz={loc.tz} direct={s.direct} /></>;
   if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} direct={s.direct} today={<LiefdeDag chart={chart} f={dayFacts(chart, now, { ...loc, timing: false, modern: false })} moment={now} isToday direct={s.direct} hideTransits />} /></>;
   if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
@@ -112,7 +115,10 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
             onBlur={() => setDraft('')} />
         </div>
   </>);
-  if (s.modern) return <>{seg}<ModernDag chart={chart} moment={moment} isToday={offset === 0} tz={loc.tz} nav={dayNav} /><LiefdeDag chart={chart} f={f} moment={moment} isToday={offset === 0} direct={s.direct} onMore={() => { setView('liefde'); window.scrollTo(0, 0); }} /></>;
+  if (view === 'standen') return <>{seg}<Standen chart={chart} now={moment} modern={s.modern} isToday={offset === 0} nav={dayNav} tz={loc.tz} /></>;
+  const moonPlace = houseOf(chart, lon('moon', moment));
+  const life = offset === 0 ? <NuInJeLeven chart={chart} now={now} tz={loc.tz} modern={s.modern} onMore={() => { setView('periodes'); window.scrollTo(0, 0); }} /> : null;
+  if (s.modern) return <>{seg}<ModernDag chart={chart} moment={moment} isToday={offset === 0} tz={loc.tz} nav={dayNav} />{life}<Fold big hint="Open" title={<span className="col"><span>Liefde en lust {offset === 0 ? 'vandaag' : 'op deze dag'}</span><span className="mute small">Eén van de thema's; tik om te lezen.</span></span>}><LiefdeDag chart={chart} f={f} moment={moment} isToday={offset === 0} direct={s.direct} bare onMore={() => { setView('liefde'); window.scrollTo(0, 0); }} /></Fold></>;
 
   return (
     <>
@@ -138,7 +144,8 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
         <Src>Uitgeschreven uit de regels van deze dag; de onderbouwing per regel staat verderop.</Src>
       </Card>
 
-      <LiefdeDag chart={chart} f={f} moment={moment} isToday={offset === 0} direct={s.direct} onMore={() => { setView('liefde'); window.scrollTo(0, 0); }} />
+      <MaanVandaag moment={moment} isToday={offset === 0} house={moonPlace} area={moonPlace ? placeFull(moonPlace) : null} modern={false} />
+      {life}<Fold big hint="Open" title={<span className="col"><span>Liefde en lust {offset === 0 ? 'vandaag' : 'op deze dag'}</span><span className="mute small">Eén van de thema's; tik om te lezen.</span></span>}><LiefdeDag chart={chart} f={f} moment={moment} isToday={offset === 0} direct={s.direct} bare onMore={() => { setView('liefde'); window.scrollTo(0, 0); }} /></Fold>
 
       {reading && (
         <Card>

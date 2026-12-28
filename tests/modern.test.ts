@@ -90,7 +90,7 @@ describe('modern jaar en radix', () => {
       expect(p.rounds.some((r) => (!r.start || r.start.getTime() <= x.getTime()) && (!r.end || r.end.getTime() >= x.getTime()))).toBe(true);
     }
     // Elk aspect staat er één keer in, ook als de planeet de marge verlaat en terugkomt; de terugkeer van een planeet hoort erbij.
-    const keys = ps.map((p) => `${p.mover}-${p.target}-${p.kind.angle}`); expect(new Set(keys).size).toBe(keys.length);
+    const keys = ps.map((p) => `${p.mover}-${p.target}-${p.kind.angle}-${Math.round(p.exactLon)}`); expect(new Set(keys).size).toBe(keys.length);
     for (const p of ps) for (let i = 1; i < p.rounds.length; i++) expect(p.rounds[i].start!.getTime()).toBeGreaterThan(p.rounds[i - 1].end!.getTime());
   });
   it('de duur van een doorgang eindigt op de moderne marge, niet op de klassieke', () => {
@@ -143,5 +143,18 @@ describe('moderne maand en liefde', () => {
     for (const p of L.year) expect(['venus', 'mars', 'moon', 'asc']).toContain(p.target);
     const NT = modernLove(computeChart({ ...P, time: null }), NOW, 'test-liefde');
     expect(NT.houses.length).toBe(0); expect(NT.descSign).toBeNull(); expect(NT.moonSign).toBeNull(); expect(NT.visiting.length).toBe(0);
+  });
+});
+
+import { modernYears } from '../src/core/modern';
+describe('moderne jaren', () => {
+  it('zes kalenderjaren; elke doorgang staat in een jaar waarin hij exact wordt en het thema volgt de zwaarste', () => {
+    const rows = modernYears(computeChart(P), NOW, P.tz, 'test-jaren');
+    expect(rows.length).toBe(6); expect(rows[0].current).toBe(true);
+    for (const r of rows) {
+      for (const p of r.passes) { expect(p.exact.length).toBeGreaterThan(0); for (const x of p.exact) expect(Math.abs(x.getTime() - Date.UTC(r.year, 6, 2)) < 184 * 86400000).toBe(true); expect(Math.abs(Math.abs(wrap(lon(p.mover, p.exact[0]) - p.exactLon)))).toBeLessThan(0.01); }
+      if (r.lead) for (const p of r.passes) expect(p.weight).toBeLessThanOrEqual(r.lead.weight);
+      expect(r.theme === 'rust').toBe(r.passes.length === 0);
+    }
   });
 });

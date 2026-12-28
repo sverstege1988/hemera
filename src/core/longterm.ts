@@ -14,6 +14,8 @@ export type LongEvent = {
   kind: 'transit' | 'station' | 'ingress' | 'lunation' | 'eclipse';
   quality: Quality | 'neutral'; weight: number; extra: boolean;
   title: string; plain: string; why: string; source: string;
+  /** Bij een doorgang: de afstand tot exact in graden op een gegeven moment. */
+  dist?: (t: number) => number;
 };
 
 const topicAt = (chart: Chart, l: number, fallback: string) => { const h = houseOf(chart, l); return h ? PLACES[h - 1].topic : fallback; };
@@ -47,6 +49,7 @@ export function transitWindows(chart: Chart, movers: Planet[], from: Date, to: D
             title: `${THE_CAP(m)} ${kind.verb} ${nName}`, plain: mean.plain,
             why: `${THE_CAP(m)} maakt een ${kind.name} met ${nName} (${nPos}).` + (n === yl || m === yl ? ` ${THE_CAP(yl)} is de planeet van je jaar, dus dit telt extra.` : '') + (isMal || m === chart.sectBenefic ? sectNote(chart, m) : ''),
             source: isMal && chart.timeKnown ? `${SOURCES.transit} · ${SOURCES.sect}` : SOURCES.transit,
+            dist: (t) => Math.abs(g(t)),
           });
         };
         let prev = g(from.getTime()), inside = Math.abs(prev) <= LIMIT, start: number | null = null, exacts: number[] = [];

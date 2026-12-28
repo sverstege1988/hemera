@@ -10,7 +10,7 @@ import { clock, parts, dayKey, zonedToUtc } from '../core/tz';
 import { Card, Eyebrow, Bar, Src } from './common';
 
 /** Liefde en lust op één dag: voor vandaag, of voor de dag die is opgeslagen. */
-export function LiefdeDag({ chart, f, moment, isToday, direct, onMore, hideTransits }: { chart: Chart; f: DayFacts; moment: Date; isToday: boolean; direct: boolean; onMore?: () => void; hideTransits?: boolean }) {
+export function LiefdeDag({ chart, f, moment, isToday, direct, onMore, hideTransits, bare }: { chart: Chart; f: DayFacts; moment: Date; isToday: boolean; direct: boolean; onMore?: () => void; hideTransits?: boolean; bare?: boolean }) {
   const [y, mo, d] = f.key.split('-').map(Number);
   const dayEnd = zonedToUtc(y, mo, d + 1, 0, 0, f.tz);
   const L = useMemo(() => {
@@ -43,9 +43,8 @@ export function LiefdeDag({ chart, f, moment, isToday, direct, onMore, hideTrans
   const rows = hideTransits ? [] : L.feelings.slice(0, 3);
   const stilMet = L.tone === 'stil' && (lines.length > 0 || rows.some((x) => x.mover === 'venus' || x.mover === 'mars'));
 
-  return (
-    <Card tone="gold">
-      <Eyebrow>Liefde en lust {isToday ? 'vandaag' : 'op deze dag'}</Eyebrow>
+  const body = (
+    <>
       <p className="lead">{DAY_TONE[L.tone].title}</p>
       <p>{say(stilMet ? STIL_MET[v] : DAY_TONE[L.tone][v])}</p>
       {main.map((l, i) => <p key={i}>{l.text}{l.at && <span className="mute small"> Rond {clock(l.at, f.tz)}.</span>}</p>)}
@@ -67,6 +66,7 @@ export function LiefdeDag({ chart, f, moment, isToday, direct, onMore, hideTrans
       )}
       {onMore && <button className="link" onClick={onMore}>Meer over liefde en lust bij jou</button>}
       <Src>De Maan per teken ten opzichte van je geboorte-Venus en geboorte-Mars, de Maan die naar Venus of Mars toe loopt (Dorotheus, Carmen V), doorgangen binnen 3 graden over je Venus, je Mars en het Lot van Eros, en de planeeturen. Dat deze samen één toon voor de liefde van een dag geven, de toepassing op het Lot van Eros, en de verwoording zijn van de app.</Src>
-    </Card>
+    </>
   );
+  return bare ? body : <Card tone="gold"><Eyebrow>Liefde en lust {isToday ? 'vandaag' : 'op deze dag'}</Eyebrow>{body}</Card>;
 }

@@ -151,6 +151,8 @@ export function modernDay(c: Chart, date: Date, timing = true, tz: string = c.pr
 
 export type Pass = {
   mover: Body; target: Point; kind: Aspect['kind']; valence: Valence; weight: number;
+  /** De lengte van het punt waar het aspect exact is, om de afstand op elk moment te kunnen meten. */
+  exactLon: number;
   /** Alle exacte momenten in de periode, en de rondes waarin het aspect binnen de marge staat (start null = al bezig, end null = loopt door). */
   exact: Date[]; rounds: { start: Date | null; end: Date | null }[];
 };
@@ -167,11 +169,13 @@ export function slowPasses(c: Chart, m: ModernChart, from: Date, to: Date, mover
       const emit = (end: number | null) => {
         // Een venster dat bij het begin al open was telt ook zonder exact moment: het aspect is dan al exact geweest en ebt weg.
         if (!exact.length && start !== null) return;
-        const key = `${mover}|${target}|${kind.angle}`;
+        // Elke kant van het aspect apart (bij een driehoek: 120 graden ervoor en 120 erna), zodat twee losse doorgangen
+        // die jaren uit elkaar liggen niet als rondes van dezelfde worden gelezen.
+        const key = `${mover}|${target}|${kind.angle}|${off}`;
         const round = { start: start === null ? null : new Date(start), end: end === null ? null : new Date(end) };
         const hit = merged.get(key);
         if (hit) { hit.exact.push(...exact.map((x) => new Date(x))); hit.rounds.push(round); }
-        else merged.set(key, { mover, target, kind, valence: valence(mover, kind.angle), weight: BASE[mover] * TW(target) * AW(kind.angle), exact: exact.map((x) => new Date(x)), rounds: [round] });
+        else merged.set(key, { mover, target, kind, exactLon: norm(tl + off), valence: valence(mover, kind.angle), weight: BASE[mover] * TW(target) * AW(kind.angle), exact: exact.map((x) => new Date(x)), rounds: [round] });
       };
       for (let t = from.getTime() + STEP; t <= to.getTime() + STEP; t += STEP) {
         const v = g(t);
@@ -376,6 +380,34 @@ export function modernLove(c: Chart, now: Date, dayKey: string): ModernLove {
     moonSign: c.timeKnown ? signOf(c.lons.moon) : null, descSign: c.ascSign === null ? null : (c.ascSign + 6) % 12,
     houses, aspects: n.aspects.filter((a) => a.a === 'venus' || a.a === 'mars' || a.b === 'venus' || a.b === 'mars'), now: hits, visiting, year,
   };
+}
+
+
+export type ModernYearRow = { year: number; current: boolean; theme: YearTheme; lead: Pass | null; flow: number; friction: number; passes: Pass[] };
+const yearsCache = new Map<string, ModernYearRow[]>();
+
+/** De komende jaren in de moderne leeswijze: per kalenderjaar de trage doorgangen die dan exact worden, en het thema uit de zwaarste. */
+export function modernYears(c: Chart, now: Date, tz: string, dayKey: string, n = 6): ModernYearRow[] {
+  const pr = c.profile, key = [pr.date, pr.time, pr.lat, pr.lng, tz, dayKey, n].join('|');
+  const cached = yearsCache.get(key); if (cached) return cached;
+  const m = modernChart(c), y0 = parts(now, tz).y, to = zonedToUtc(y0 + n, 1, 1, 0, 0, tz);
+  // Stappen van drie dagen: de trage planeten leggen daarin minder dan een graad af, dus geen venster van anderhalve graad wordt gemist.
+  // Het lopende jaar vanaf 1 januari, zodat de rij het hele jaar beschrijft en niet alleen wat er nog van over is.
+  const all = slowPasses(c, m, zonedToUtc(y0, 1, 1, 0, 0, tz), to, SLOW, 1.5, 3 * DAY);
+  const rows: ModernYearRow[] = [];
+  for (let y = y0; y < y0 + n; y++) {
+    const a = zonedToUtc(y, 1, 1, 0, 0, tz).getTime(), b = zonedToUtc(y + 1, 1, 1, 0, 0, tz).getTime();
+    // Een doorgang hoort bij elk jaar waarin hij exact wordt; een die al exact was en nog naklinkt, bij het lopende jaar.
+    // Een doorgang hoort bij elk jaar waarin hij exact wordt, met alleen de momenten en rondes van dat jaar.
+    const passes = all.filter((p) => p.exact.some((x) => x.getTime() >= a && x.getTime() < b))
+      .map((p) => ({ ...p, exact: p.exact.filter((x) => x.getTime() >= a && x.getTime() < b), rounds: p.rounds.filter((r) => (r.start?.getTime() ?? -Infinity) < b && (r.end?.getTime() ?? Infinity) > a) }));
+    let lead: Pass | null = null, flow = 0, friction = 0;
+    for (const p of passes) { if (!lead || p.weight > lead.weight) lead = p; if (p.valence === 'flow') flow += p.weight; else friction += p.weight; }
+    const theme: YearTheme = !lead ? 'rust' : lead.mover === 'jupiter' ? 'groei' : lead.mover === 'saturn' ? 'opbouw' : lead.mover === 'uranus' ? 'ommekeer' : 'verdieping';
+    rows.push({ year: y, current: y === y0, theme, lead, flow, friction, passes: [...passes].sort((p, q) => q.weight - p.weight) });
+  }
+  if (yearsCache.size > 6) yearsCache.clear(); yearsCache.set(key, rows);
+  return rows;
 }
 
 export { profection };

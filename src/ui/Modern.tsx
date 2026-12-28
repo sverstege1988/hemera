@@ -3,6 +3,7 @@ import type { Chart } from '../core/chart';
 import { modernDay, modernYearCached, modernNatal, type ModernHit, type Pass } from '../core/modern';
 import { yearsAheadCached } from '../core/years';
 import { phaseIndex } from '../core/moon';
+import { lon, norm } from '../core/astro';
 import { SIGNS, SIGN_GLYPH } from '../core/zodiac';
 import { PSY, NAME_M, THE_M, ON_M, TRANSIT, TONE, YEAR, SIGN_STYLE, SUN_SIGN, MOON_SIGN, ASC_SIGN, HOUSE_M, ELEMENT_M, ELEMENT_MISSING, MODE_M, NATAL_ASPECT, MOON_DAY } from '../texts/modern';
 import { PHASE_MODERN, MOON_PHASE, WEEKDAYS, MONTHS } from '../texts/nl';
@@ -62,10 +63,7 @@ export function ModernDag({ chart, moment, isToday, tz, nav }: { chart: Chart; m
   const total = Math.max(0.01, D.flow + D.friction);
   const moonHits = D.today.filter((h) => h.mover === 'moon'), dayHits = D.today.filter((h) => h.mover !== 'moon');
   const stilMet = D.tone === 'stil' && D.today.length > 0;
-  // De tekst hoort bij de naam van de fase: rond Volle Maan loslaten, rond Nieuwe Maan intenties, ook als het blok van 45 graden iets anders zegt.
-  const phaseName = MOON_PHASE(D.moon.phase);
-  const phaseIdx = phaseName === 'Volle Maan' ? 4 : phaseName === 'eerste kwartier' ? 2 : phaseName === 'laatste kwartier' ? 6 : phaseName === 'Nieuwe Maan' && D.moon.phase < 180 ? 0 : phaseIndex(D.moon.phase);
-  const phaseLabel = D.moon.phase >= 348 ? 'Vlak voor Nieuwe Maan' : cap(phaseName);
+  const easy = D.today.find((h) => h.valence === 'flow'), hard = D.today.find((h) => h.valence !== 'flow' && !(h.kind.angle === 0 && (h.mover === 'sun' || h.mover === 'moon' || h.mover === 'mercury'))), under = D.background[0];
 
   return (
     <>
@@ -75,6 +73,15 @@ export function ModernDag({ chart, moment, isToday, tz, nav }: { chart: Chart; m
         <p className="mute">{say(stilMet ? 'De Maan maakt vandaag geen sterk aspect met je horoscoop, dus de dag heeft geen uitgesproken toon. Wat hieronder staat is zwak of speelt al dagen op de achtergrond.' : TONE[D.tone].text)}</p>
         {nav}
       </header>
+
+      <Card tone="mod">
+        <Eyebrow tone="mod">{isToday ? 'Vandaag in het kort' : 'Deze dag in het kort'} · {TONE[D.tone].title.toLowerCase()}</Eyebrow>
+        <div className="kort first"><span className="gold">Gaat makkelijk</span><span>{easy ? `${say(TRANSIT[easy.mover][easy.valence] || TRANSIT[easy.mover].flow)} (${NAME_M[easy.mover]} ${easy.kind.name} ${ON_M(easy.target)})` : D.tone === 'licht' ? 'Op dit moment springt er niets uit; de lichtheid zit op andere uren van de dag.' : 'Niets springt eruit; wat lukt, lukt op eigen kracht.'}</span></div>
+        <div className="kort"><span className="warn">Vraagt aandacht</span><span>{hard ? `${say(TRANSIT[hard.mover][hard.valence] || TRANSIT[hard.mover].flow)} (${NAME_M[hard.mover]} ${hard.kind.name} ${ON_M(hard.target)})` : D.tone === 'schurend' || D.tone === 'intens' ? 'Op dit moment schuurt er niets; de spanning zit op andere uren van de dag.' : 'Niets schuurt van dichtbij.'}</span></div>
+        <div className="kort"><span className="mute">De Maan</span><span>{MOON_DAY[D.moon.sign]}</span></div>
+        {under && <div className="kort"><span className="mute">Ondertoon</span><span>{TRANSIT[under.mover][under.valence] || TRANSIT[under.mover].flow} <span className="mute small">({NAME_M[under.mover]} {under.kind.name} {ON_M(under.target)}, {under.applying ? 'neemt toe' : 'neemt af'})</span></span></div>}
+        <p className="mute small">Het waarom en de sterkte per regel staan hieronder; tik een regel open.</p>
+      </Card>
 
       <Card tone="mod">
         <Eyebrow tone="mod">Waarom de dag zo aanvoelt</Eyebrow>
@@ -98,13 +105,7 @@ export function ModernDag({ chart, moment, isToday, tz, nav }: { chart: Chart; m
         </section>
       )}
 
-      <Card>
-        <Eyebrow tone="mod">De Maan {isToday ? 'vandaag' : 'die dag'} · moonology</Eyebrow>
-        <p className="lead">{MOON_DAY[D.moon.sign]}</p>
-        {D.moon.house && <p>Voor jou loopt zij door je {D.moon.house}e huis: {HOUSE_M[D.moon.house - 1]}. Daar ligt {isToday ? 'vandaag' : 'die dag'} je gevoel.</p>}
-        <p><strong>{phaseLabel}.</strong> {PHASE_MODERN[phaseIdx]}</p>
-        <Src>Moonology: een moderne praktijk rond de Maan door de tekens en haar fasen. Eigen samenvatting.</Src>
-      </Card>
+      <MaanVandaag moment={moment} isToday={isToday} house={D.moon.house} area={D.moon.house ? HOUSE_M[D.moon.house - 1] : null} modern />
 
       <section className="stack">
         <h2>De lange lijnen</h2>
@@ -113,12 +114,51 @@ export function ModernDag({ chart, moment, isToday, tz, nav }: { chart: Chart; m
         {D.background.slice(0, 6).map((h, i) => <Hit key={i} h={h} now={moment} c={chart} house={houseOf(h.target)} isToday={isToday} tz={tz} />)}
       </section>
       <p className="mute small">Moderne astrologie beschrijft beleving, geen gebeurtenissen. Het is een duiding, geen bewezen voorspelling en geen psychologisch of medisch advies.</p>
-      <p className="mute small">De ochtendlezing en de planeeturen horen bij de klassieke leeswijze; schakel bovenaan naar Klassiek om ze te zien. De kaart hieronder rekent klassiek en gaat alleen over liefde; haar toon kan afwijken van de dag hierboven.</p>
+      <p className="mute small">De ochtendlezing en de planeeturen horen bij de klassieke leeswijze; schakel bovenaan naar Klassiek om ze te zien. Het onderdeel Liefde en lust onderaan rekent klassiek en gaat alleen over liefde; de toon kan afwijken van de dag hierboven.</p>
     </>
   );
 }
 
-export function PassRow({ p, tz, house, within = 'deze twaalf maanden', line, touches, title }: { p: Pass; tz: string; house: number | null; within?: string; line?: string; touches?: string; title?: string }) {
+/** De Maan van de dag met moonology: het teken, het huis of de plaats bij jou, en het advies van de fase. */
+export function MaanVandaag({ moment, isToday, house, area, modern }: { moment: Date; isToday: boolean; house: number | null; area: string | null; modern: boolean }) {
+  const ml = lon('moon', moment), phase = norm(ml - lon('sun', moment)), sign = Math.floor(ml / 30);
+  const name = MOON_PHASE(phase);
+  const idx = name === 'Volle Maan' ? 4 : name === 'eerste kwartier' ? 2 : name === 'laatste kwartier' ? 6 : name === 'Nieuwe Maan' && phase < 180 ? 0 : phaseIndex(phase);
+  const label = phase >= 348 ? 'Vlak voor Nieuwe Maan' : cap(name);
+  const waxing = phase < 180;
+  return (
+    <Card>
+      <Eyebrow tone={modern ? 'mod' : undefined}>De Maan {isToday ? 'vandaag' : 'die dag'} · moonology</Eyebrow>
+      <p className="lead">{MOON_DAY[sign]}</p>
+      {house && area && <p>Voor jou loopt zij door je {house}e {modern ? 'huis' : 'plaats'}: {area}. Daar ligt {isToday ? 'vandaag' : 'die dag'} je gevoel.</p>}
+      <p><strong>{label}.</strong> {PHASE_MODERN[idx]}</p>
+      <Fold title="Waarom" hint="Uitleg">
+        <p className="small">De Maan staat op {Math.floor(ml % 30)}° {SIGNS[sign]} en is {Math.round((1 - Math.cos((phase * Math.PI) / 180)) * 50)}% verlicht. Zij {waxing ? 'neemt toe: van Nieuwe naar Volle Maan bouwt de cyclus op' : 'neemt af: van Volle naar Nieuwe Maan rondt de cyclus af'}.</p>
+        <p className="mute small">Het teken waar de Maan doorheen loopt kleurt de stemming van de dag; zij wisselt elke twee en een halve dag van teken. De fase bepaalt het advies: bij toenemende Maan beginnen en opbouwen, bij afnemende Maan afronden en loslaten.{modern ? '' : ' Moonology is een moderne praktijk; de klassieke leer over de Maan van deze dag staat in de regels hieronder.'}</p>
+      </Fold>
+      <Src>Moonology: een moderne praktijk rond de Maan door de tekens en haar fasen. Eigen samenvatting.</Src>
+    </Card>
+  );
+}
+
+/** Waar een doorgang nu staat in zijn verloop: nog niet begonnen, toenemend, afnemend, even uit beeld of voorbij. */
+export function passPhase(p: Pass, now: Date, tz: string): string {
+  const t = now.getTime(), cur = p.rounds.find((r) => (!r.start || r.start.getTime() <= t) && (!r.end || r.end.getTime() > t));
+  if (cur) {
+    // De richting komt uit de stand zelf: wordt de afstand tot het exacte punt morgen kleiner of groter?
+    const d = (x: Date) => Math.abs(((lon(p.mover, x) - p.exactLon + 540) % 360) - 180);
+    const closing = d(new Date(t + 86400000)) < d(now);
+    const nx = p.exact.find((x) => x.getTime() > t && (!cur.end || x.getTime() <= cur.end.getTime()));
+    if (closing) return nx ? `Neemt toe: exact over ${span(now, nx)}.` : 'Komt dichterbij, maar wordt deze ronde niet exact.';
+    if (nx) return `Neemt nu af, maar komt terug: opnieuw exact over ${span(now, nx)}.`;
+    return cur.end ? `Neemt af: voorbij over ${span(now, cur.end)}.` : 'Neemt af, maar blijft nog lang binnen de marge.';
+  }
+  const next = p.rounds.find((r) => r.start && r.start.getTime() > t);
+  if (next) return p.rounds.some((r) => r.end && r.end.getTime() <= t) ? `Even uit beeld; komt terug rond ${fmtY(next.start!, tz)}.` : `Nog niet begonnen: begint over ${span(now, next.start!)}.`;
+  return 'Voorbij.';
+}
+
+export function PassRow({ p, tz, house, within = 'deze twaalf maanden', line, touches, title, now }: { p: Pass; tz: string; house: number | null; within?: string; line?: string; touches?: string; title?: string; now?: Date }) {
   // Een snelle planeet die omkeert of bijna stilstaat blijft weken op een punt hangen in plaats van dagen.
   const closed = p.rounds.filter((r) => r.start && r.end).reduce((x, r) => x + r.end!.getTime() - r.start!.getTime(), 0);
   const lingers = p.rounds.length > 1 || p.exact.length > 1 || closed > 6 * 86400000;
@@ -127,7 +167,9 @@ export function PassRow({ p, tz, house, within = 'deze twaalf maanden', line, to
   return (
     <Fold title={<span className="col"><span className="small mute num">{p.exact.length ? p.exact.map((d) => fmtY(d, tz)).join(' · ') : 'al exact geweest'}</span><span><span className={`dot ${VTONE[p.valence]}`} aria-hidden="true" />{name}</span><span className="mute small">{line ?? (TRANSIT[p.mover][p.valence] || TRANSIT[p.mover].flow)}</span></span>} hint="Waarom">
       <p>Dit raakt {touches ?? PSY[p.target]}{house ? `, in het gebied van ${HOUSE_M[house - 1]}` : ''}.</p>
-      <p className="small">{p.rounds.length > 1 ? `Voelbaar in rondes: ${p.rounds.map(round).join(' en ')}.` : `Voelbaar: ${round(p.rounds[0])}.`}</p>
+      <Bar value={Math.min(1, p.weight / 1.6)} tone={VTONE[p.valence]} />
+      {now && <p className="small"><strong>{passPhase(p, now, tz)}</strong></p>}
+      <p className="small">{p.rounds.length > 1 ? `Voelbaar in rondes: ${p.rounds.length > 2 ? p.rounds.slice(0, -1).map(round).join(', ') + ' en ' + round(p.rounds[p.rounds.length - 1]) : p.rounds.map(round).join(' en ')}.` : `Voelbaar: ${round(p.rounds[0])}.`}</p>
       <p className="mute small">Waarom dit weegt: {['jupiter', 'saturn', 'uranus', 'neptune', 'pluto'].includes(p.mover) ? `${NAME_M[p.mover]} is een trage planeet en raakt een punt in je horoscoop tot op de graad.` : lingers ? `${cap(THE_M(p.mover))} staat rond deze dagen bijna stil of keert om: dit blijft weken hangen in plaats van een paar dagen.` : `${cap(THE_M(p.mover))} beweegt snel: dit speelt een paar dagen rond het exacte moment.`} {p.exact.length > 1 ? `Het aspect wordt binnen ${within} ${p.exact.length} keer exact, omdat de planeet onderweg omkeert: zo'n thema komt in rondes terug en werkt daardoor dieper.` : p.exact.length === 1 ? `Binnen ${within} wordt het één keer exact.` : 'Het is al exact geweest en ebt nu weg.'} <Chip tone={p.valence === 'friction' ? 'warn' : p.valence === 'flow' ? 'gold' : 'mute'}>{VLABEL[p.valence]}</Chip></p>
     </Fold>
   );
@@ -178,7 +220,7 @@ export function ModernJaar({ chart, now }: { chart: Chart; now: Date }) {
         <h2>De doorgangen van dit jaar</h2>
         <p className="mute">Op volgorde van het eerste exacte moment. Tik voor de periode en waarom het weegt.</p>
         {Y.passes.length === 0 && <Card><p className="mute">Geen doorgangen van trage planeten binnen anderhalve graad.</p></Card>}
-        {Y.passes.map((p, i) => <PassRow key={i} p={p} tz={tz} house={houseOf(p.target)} />)}
+        {Y.passes.map((p, i) => <PassRow key={i} p={p} tz={tz} house={houseOf(p.target)} now={now} />)}
       </section>
 
       <Card>
