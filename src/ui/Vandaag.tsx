@@ -16,6 +16,7 @@ import { Jaren } from './Jaren';
 import { Liefde } from './Liefde';
 import { LiefdeDag } from './LiefdeDag';
 import { Leeswijze, ModernDag, ModernJaar } from './Modern';
+import { ModernMaand, ModernLiefde } from './ModernMeer';
 
 type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
 
@@ -89,10 +90,12 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
       {(['dag', 'maand', 'jaar', 'jaren', 'maan', 'liefde'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : v === 'jaren' ? 'Jaren' : v === 'maan' ? 'Maan' : 'Liefde'}</button>)}
     </div>
   </>);
-  const onlyClassic = s.modern ? <p className="mute small">Dit overzicht bestaat alleen in de klassieke leeswijze; voor de moderne kijk je bij Dag en Jaar.</p> : null;
-  if (view === 'maand') return <>{seg}{onlyClassic}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
+  const onlyClassic = s.modern ? <p className="mute small">Dit overzicht bestaat alleen in de klassieke leeswijze.</p> : null;
+  if (view === 'maand' && s.modern) return <>{seg}<ModernMaand chart={chart} now={now} tz={loc.tz} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
+  if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
   if (view === 'jaar') return <>{seg}{s.modern ? <ModernJaar chart={chart} now={now} /> : <Jaar chart={chart} now={now} />}</>;
   if (view === 'jaren') return <>{seg}{onlyClassic}<Jaren chart={chart} now={now} /></>;
+  if (view === 'liefde' && s.modern) return <>{seg}<ModernLiefde chart={chart} now={now} tz={loc.tz} direct={s.direct} /></>;
   if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} direct={s.direct} today={<LiefdeDag chart={chart} f={dayFacts(chart, now, { ...loc, timing: false, modern: false })} moment={now} isToday direct={s.direct} hideTransits />} /></>;
   if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
 

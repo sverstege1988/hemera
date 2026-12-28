@@ -87,3 +87,110 @@ export const MOON_DAY = [
 ];
 export const NEW_MOON = ['een nieuw begin voor jezelf, moed en eigen initiatief', 'zekerheid, geld, genieten en eigenwaarde', 'leren, schrijven, praten en nieuwe contacten', 'thuis, familie en een veilige basis', 'creativiteit, plezier, liefde en zelfexpressie', 'gezondheid, gewoonten en je dagelijks werk', 'je relaties, samenwerking en evenwicht', 'intimiteit, gedeeld geld en innerlijke kracht', 'reizen, studie en een ruimere kijk', 'je loopbaan, je doelen en je naam', 'vriendschap, je idealen en de toekomst', 'rust, spiritualiteit en vergeving'];
 export const FULL_MOON = ['boosheid, haast en de drang om het alleen te doen', 'koppigheid, vasthouden en angst om tekort te komen', 'piekeren, versnippering en loze woorden', 'oude pijn, afhankelijkheid en je terugtrekken', 'trots, de behoefte aan applaus en drama', 'zelfkritiek, zorgen en perfectionisme', 'pleasen, twijfel en jezelf wegcijferen', 'wrok, jaloezie en de behoefte aan controle', 'overdrijven, weglopen en het beter weten', 'hardheid, plichtsgevoel en angst om te falen', 'afstandelijkheid, eigenwijsheid en je niet willen binden', 'slachtofferschap, vluchten en vage grenzen'];
+
+/** Moderne Maand. */
+export const TONE_SHORT = { licht: 'licht', schurend: 'schurend', intens: 'intens', stil: 'stil' };
+export const RETRO: Record<string, { retro: string; direct: string }> = {
+  mercury: { retro: 'Mercurius loopt terug: je denken keert naar binnen. Een periode om te herlezen, te herzien en af te maken; misverstanden en vertraging in berichten horen erbij.', direct: 'Mercurius loopt weer vooruit: wat vastzat in je hoofd of in een gesprek komt los. Besluiten die je uitstelde kun je nu nemen.' },
+  venus: { retro: 'Venus loopt terug: je herweegt wat en wie je waardevol vindt. Oude liefdes en oude verlangens kunnen door je hoofd gaan; in de moderne leeswijze een tijd om te voelen wat je werkelijk wilt.', direct: 'Venus loopt weer vooruit: je weet weer beter wat je wilt in liefde en in wat je waardevol vindt.' },
+  mars: { retro: 'Mars loopt terug: je daadkracht keert naar binnen. Boosheid of verlangen dat je inhield kan zich laten voelen; een tijd om te kijken wat je werkelijk drijft, zonder dat je iets hoeft door te duwen.', direct: 'Mars loopt weer vooruit: je energie richt zich weer naar buiten en je kunt doorpakken.' },
+};
+export const ECLIPSE_M = (house: number | null) => `Dit is een verduistering: in de moderne leeswijze een lunatie die zwaarder weegt en langer doorwerkt${house ? ' in dit levensgebied' : ''}.`;
+
+/** Moderne Liefde. */
+export const DESC_SIGN = [
+  'Je valt voor wie direct, moedig en onafhankelijk is: iemand die je wakker schudt en voorop durft te gaan.', 'Je valt voor wie rustig, trouw en zintuiglijk is: iemand bij wie je kunt landen.',
+  'Je valt voor wie snel, geestig en nieuwsgierig is: iemand met wie het gesprek nooit ophoudt.', 'Je valt voor wie zorgzaam en gevoelig is: iemand bij wie je je veilig en gekoesterd voelt.',
+  'Je valt voor wie warm, trots en vrijgevig is: iemand die straalt en jou laat stralen.', 'Je valt voor wie attent, bescheiden en betrouwbaar is: iemand die er gewoon is en het goed doet.',
+  'Je valt voor wie charmant, eerlijk en evenwichtig is: iemand die naast je staat als gelijke.', 'Je valt voor wie intens, loyaal en ondoorgrondelijk is: iemand die je helemaal wil kennen.',
+  'Je valt voor wie vrij, optimistisch en avontuurlijk is: iemand die je wereld groter maakt.', 'Je valt voor wie serieus, stabiel en doelgericht is: iemand op wie je kunt bouwen.',
+  'Je valt voor wie eigenzinnig, vrij en anders is: iemand die je niet opsluit en je verrast.', 'Je valt voor wie zacht, dromerig en meevoelend is: iemand in wie je kunt opgaan.',
+];
+export const LOVE_HOUSE: Record<5 | 7 | 8, { title: string; text: string }> = {
+  5: { title: 'Verliefdheid en spel', text: 'Je vijfde huis gaat over verliefd worden, flirten, plezier en het begin van iets.' },
+  7: { title: 'Een partner', text: 'Je zevende huis gaat over de ander tegenover je: een vaste relatie, en wat je daarin zoekt en tegenkomt.' },
+  8: { title: 'Intimiteit en seks', text: 'Je achtste huis gaat over wat je deelt als de deur dicht is: seksualiteit, overgave, vertrouwen en de angst om te verliezen.' },
+};
+export const HOUSE_RULER_M: Record<Body, string> = {
+  sun: 'je wilt hier gezien worden en er iets van jezelf in leggen', moon: 'je gevoel en je behoefte aan geborgenheid sturen dit gebied', mercury: 'het begint bij jou met praten, en het blijft goed zolang je elkaar begrijpt',
+  venus: 'het gaat hier om genieten, aantrekken en harmonie', mars: 'je gaat erop af, met vuur en soms met strijd', jupiter: 'je zoekt hier ruimte, groei en overvloed',
+  saturn: 'je bent hier voorzichtig en serieus, en het rijpt met de jaren', uranus: 'je hebt hier vrijheid en verrassing nodig, en het loopt zelden volgens het boekje',
+  neptune: 'je verlangt hier naar samensmelting en idealiseert makkelijk', pluto: 'het is hier alles of niets, met diepte, macht en overgave',
+};
+/** Venus in aspect met een andere planeet: hoe je liefhebt. */
+export const VENUS_ASPECT: Record<Exclude<Body, 'venus'>, Record<Valence, string>> = {
+  sun: { flow: 'Je bent makkelijk om van te houden en straalt warmte uit.', friction: 'Je wilt geliefd worden om wie je bent, en twijfelt daar soms aan.', intense: 'Liefde en identiteit zijn bij jou één: je wilt beminnen en bemind worden met je hele wezen.' },
+  moon: { flow: 'Wat je nodig hebt en wat je verlangt gaan samen: je bent hartelijk en geeft makkelijk genegenheid.', friction: 'Wat je nodig hebt en wat je aantrekt lopen niet gelijk: je zoekt geborgenheid én opwinding, zelden in dezelfde persoon.', intense: 'Je gevoel en je liefde zijn versmolten: je houdt teder, zorgzaam en heel persoonlijk.' },
+  mercury: { flow: 'Je laat liefde blijken in woorden en geniet van een goed gesprek met wie je liefhebt.', friction: 'Je denkt veel na over wat je voelt; hoofd en hart willen niet altijd hetzelfde.', intense: 'Je verleidt met taal en humor; voor jou is praten een vorm van aanraken.' },
+  mars: { flow: 'Tederheid en lust gaan bij jou samen: je weet wat je wilt en kunt het laten merken.', friction: 'Aantrekking en strijd liggen dicht bij elkaar: je valt voor wie je uitdaagt, en hartstocht en ruzie wisselen elkaar af.', intense: 'Liefde en lust zijn bij jou één vuur: je bemint met je hele lijf en ontvlamt snel.' },
+  jupiter: { flow: 'Je houdt royaal en met vertrouwen, en trekt geluk aan in de liefde.', friction: 'Je wilt veel en verwacht veel; je belooft of verlangt makkelijk meer dan haalbaar is.', intense: 'Je liefde is groot, gul en uitbundig: je geeft en geniet zonder zuinigheid.' },
+  saturn: { flow: 'Je bent trouw en neemt liefde serieus; wat je opbouwt houdt stand.', friction: 'Je bent voorzichtig met je hart en laat iemand niet snel dichtbij. Liefde kan voelen als iets wat je moet verdienen, ook als dat niet hoeft; met tijd en vertrouwen wordt het lichter.', intense: 'Liefde en ernst zijn bij jou verbonden: je geeft je niet snel, maar dan voor lang.' },
+  uranus: { flow: 'Je hebt vrijheid nodig in de liefde en voelt je thuis bij wie anders is.', friction: 'Je verlangt naar nabijheid én naar ruimte, en die twee trekken aan je. Je bloeit op bij iemand die je vrij laat en met wie het nooit helemaal vastligt.', intense: 'Je liefdesleven is onvoorspelbaar en elektrisch: je kunt niet houden van wat gewoon is.' },
+  neptune: { flow: 'Je houdt met verbeelding en mededogen, en ziet het mooiste in een ander.', friction: 'Je houdt met veel verbeelding en ziet in een ander graag het mooiste. Het helpt je om af en toe te toetsen of je de ander ziet of je droom.', intense: 'Je verlangt naar een liefde die alles overstijgt, en kunt je er helemaal in oplossen.' },
+  pluto: { flow: 'Je houdt diep en trouw, en durft je werkelijk te laten kennen.', friction: 'Liefde gaat bij jou diep en raakt aan je angst om te verliezen. Je wilt je helemaal geven, en vertrouwen is voor jou de sleutel.', intense: 'Je houdt alles of niets: liefde verandert je, en half werk bestaat niet.' },
+};
+/** Mars in aspect met een andere planeet: hoe je begeert. */
+export const MARS_ASPECT: Record<Exclude<Body, 'mars' | 'venus'>, Record<Valence, string>> = {
+  sun: { flow: 'Je weet wat je wilt en gaat ervoor: je verlangen en je wil trekken één lijn.', friction: 'Je verlangen botst met je eigen wil: je wilt veel, snel, en je vecht soms tegen jezelf.', intense: 'Je bent één en al drang: je wilt met heel je wezen, vurig en ongeduldig.' },
+  moon: { flow: 'Je gevoel en je lust voeden elkaar: als je je veilig voelt, durf je alles.', friction: 'Je gevoel en je lust trekken aan elkaar: je verlangt fel, en raakt snel geprikkeld of gekwetst als het niet stroomt.', intense: 'Je begeert met je hele gevoel: heftig, instinctief en van het ene moment op het andere.' },
+  mercury: { flow: 'Woorden winden je op: je verleidt met wat je zegt en hoe je het zegt.', friction: 'Je hoofd en je lijf lopen niet gelijk: je denkt te snel, of praat waar je wilt voelen.', intense: 'Je verlangen leeft in je hoofd en op je tong: scherp, snel en uitdagend.' },
+  jupiter: { flow: 'Je begeert royaal en met plezier; lust is voor jou iets om van te genieten, niet om je voor te schamen.', friction: 'Je wilt veel en je wilt meer: je verlangen kent weinig maat, en genoeg is lastig te voelen.', intense: 'Je lust is groot, gul en avontuurlijk: je gaat er vol in.' },
+  saturn: { flow: 'Je verlangen is beheerst en heeft uithoudingsvermogen: je neemt de tijd, en dat loont.', friction: 'Je houdt je verlangen in, uit voorzichtigheid of uit angst om het fout te doen. Als de rem eraf mag, zit er veel kracht onder.', intense: 'Je verlangen staat onder je eigen toezicht: je houdt je in, en als je gaat, ga je beheerst en met uithoudingsvermogen.' },
+  uranus: { flow: 'Je verlangen houdt van verrassing: het onverwachte, het vrije en het ongewone winden je op.', friction: 'Je verlangen is rusteloos en plotseling: het vlamt op en dooft, en laat zich niet vastleggen.', intense: 'Je lust is elektrisch: snel, eigenzinnig en wars van elke sleur.' },
+  neptune: { flow: 'Je begeert met verbeelding: sfeer, fantasie en overgave doen meer dan haast.', friction: 'Je verlangen is diffuus: je weet niet altijd wat je wilt, en droomt er soms liever over dan dat je het pakt.', intense: 'Je lust lost op in fantasie en overgave: je wilt verdwijnen in het moment, en hebt soms moeite om te zeggen wat je zelf wilt.' },
+  pluto: { flow: 'Je verlangen gaat diep en heeft kracht: je wilt echt contact, geen spel aan de oppervlakte.', friction: 'Je begeert alles of niets. Lust raakt bij jou aan macht en overgave, en dat kan net zo beangstigen als aantrekken.', intense: 'Je lust is intens en allesomvattend: je wilt tot op de bodem, en half werk raakt je niet.' },
+};
+/** Een lopende planeet op je Venus, Mars of Maan, gelezen voor de liefde: [stroomt, schuurt of intens]. */
+export const LOVE_TRANSIT: Record<'venus' | 'mars' | 'moon', Record<Body, [string, string]>> = {
+  venus: {
+    sun: ['Je voelt je aantrekkelijk en open: liefde geven en krijgen gaat makkelijk.', 'Je wilt gezien en bemind worden, en merkt scherper wat je daarin mist.'],
+    moon: ['Een paar uur ben je zacht en aanhankelijk: je hebt zin in nabijheid.', 'Een paar uur ben je gevoelig voor hoe iemand op je reageert.'],
+    mercury: ['Lieve woorden komen vanzelf: een goed moment om te zeggen wat je voelt.', 'Je weegt elk woord over liefde; zeggen wat je voelt vraagt even moed.'],
+    venus: ['Je hart staat open en je geniet makkelijker van aandacht en aanraking.', 'Je verlangt naar meer warmte dan je nu voelt, en merkt wat je werkelijk wilt in de liefde.'],
+    mars: ['Tederheid krijgt vuur: je voelt je begeerd en begeert terug.', 'Aantrekking en prikkeling lopen door elkaar: je wilt iemand dichtbij en raakt er snel door geraakt.'],
+    jupiter: ['Je hart wordt ruimer: je durft meer te verwachten van de liefde en geeft guller.', 'Je verlangt naar veel, misschien naar meer dan er nu is; je hart wil groter leven.'],
+    saturn: ['Je liefde wordt rustiger en steviger: je voelt wat blijft en waar je op kunt bouwen.', 'Je voelt afstand of ernst in de liefde, en vraagt je af wat echt is. Wat de toets doorstaat, wordt hechter.'],
+    uranus: ['Er komt lucht in je liefdesleven: je voelt je vrijer en nieuwsgierig naar wat anders kan.', 'Je hart is onrustig: je verlangt naar vrijheid, opwinding of iets heel anders dan wat je kent.'],
+    neptune: ['Je houdt zachter en met meer verbeelding; romantiek en tederheid liggen dichtbij.', 'Je verlangt naar een liefde die alles goedmaakt, en ziet minder scherp wat er werkelijk is.'],
+    pluto: ['Je liefde verdiept zich: je durft je meer te laten kennen.', 'Je liefdesleven wordt van binnenuit omgewoeld: wat je voelt is heftig, en oppervlakkig houden lukt niet meer.'],
+  },
+  mars: {
+    sun: ['Je voelt je krachtig in je lijf en hebt zin om het initiatief te nemen.', 'Je bent sneller opgewonden en sneller geprikkeld; je energie zoekt een uitweg.'],
+    moon: ['Een paar uur zit je lekker in je lijf en heb je zin.', 'Een paar uur ben je kort aangebonden; lust en irritatie liggen dicht bij elkaar.'],
+    mercury: ['Je zegt makkelijker wat je wilt, en flirten gaat vanzelf.', 'Je bent scherp van tong; wat als plagen begint kan steken.'],
+    venus: ['Je verlangen wordt verwarmd: je voelt je aantrekkelijk en hebt zin in aanraking.', 'Je wilt iemand, en dat willen maakt je ongedurig.'],
+    mars: ['Je lust en je daadkracht krijgen een duw: je voelt je levendig en vol zin.', 'Je drift staat op scherp: veel energie, veel zin, weinig geduld.'],
+    jupiter: ['Je verlangen groeit en durft: je hebt zin, vertrouwen en energie.', 'Je wilt veel en je wilt het nu; je lust kent even weinig maat.'],
+    saturn: ['Je verlangen wordt geduldiger en gerichter: je weet wat je wilt en kunt erop wachten.', 'Je voelt een rem op je verlangen: minder zin, of zin die niet weg kan. Het vraagt geduld met jezelf.'],
+    uranus: ['Je lust krijgt lucht en speelruimte: je hebt zin om iets nieuws te proberen.', 'Je verlangen is onrustig en plotseling; je wilt uitbreken uit wat gewoon is.'],
+    neptune: ['Je verlangen wordt zachter en dromeriger: fantasie en overgave trekken je aan.', 'Je weet minder goed wat je wilt; je verlangen is vaag, en je energie zakt soms weg.'],
+    pluto: ['Je lust verdiept zich: je voelt meer kracht en durft meer van jezelf te laten zien.', 'Je verlangen wordt van binnenuit omgewoeld: intenser, dwingender, en dichter bij wat je werkelijk drijft.'],
+  },
+  moon: {
+    sun: ['Je voelt je gezien en op je gemak bij wie je liefhebt.', 'Wat je nodig hebt en wat je wilt botsen even; je bent gevoeliger voor hoe een ander reageert.'],
+    moon: ['Een paar uur voel je je thuis bij jezelf, en daardoor ook bij een ander.', 'Een paar uur ben je kwetsbaar en heb je meer geruststelling nodig dan anders.'],
+    mercury: ['Praten over wat je voelt gaat makkelijk.', 'Je piekert over wat je voelt; uitspreken helpt meer dan binnenhouden.'],
+    venus: ['Je voelt je gekoesterd en hebt zin om te koesteren.', 'Je hebt behoefte aan warmte en bevestiging, en mist het sneller als het uitblijft.'],
+    mars: ['Je gevoel krijgt vuur: je bent direct en warm in wat je laat merken.', 'Je bent snel geraakt en reageert fel op wie dichtbij staat.'],
+    jupiter: ['Je voelt je ruim en vol vertrouwen bij wie je liefhebt.', 'Je gevoel loopt over: je wilt meer nabijheid, meer zekerheid, meer van alles.'],
+    saturn: ['Je gevoel komt tot rust: je weet beter wat je nodig hebt en bij wie je dat vindt.', 'Je voelt je alleen of zwaar van binnen, ook met mensen om je heen. Het gaat erom dat je zelf leert dragen wat je nodig hebt.'],
+    uranus: ['Je gevoel krijgt ruimte: je hebt zin in iets nieuws in hoe je leeft en liefhebt.', 'Je gevoelsleven is onrustig; je hebt meer ruimte nodig dan je gewend bent, en dat verrast ook jezelf.'],
+    neptune: ['Je bent zacht, ontvankelijk en meevoelend; je voelt fijn aan wat een ander nodig heeft.', 'Je bent heel gevoelig en neemt makkelijk de stemming van een ander over; je grenzen vragen aandacht.'],
+    pluto: ['Je gevoel verdiept zich: oude behoeften worden helder, en je durft ze te laten zien.', 'Je gevoelsleven wordt van binnenuit omgewoeld: oude pijn en oude behoeften komen boven om gezien te worden.'],
+  },
+};
+/** Een lopende planeet over je descendant: wie je tegenover je zoekt. */
+export const DESC_TRANSIT: Partial<Record<Body, string>> = {
+  jupiter: 'Je staat opener tegenover een ander: ontmoetingen voelen ruimer, en je durft meer te verwachten van samen.',
+  saturn: 'Je kijkt ernstig naar wat je met een ander hebt of wilt: wat echt is wordt steviger, en wat niet klopt wordt voelbaar.',
+  uranus: 'Je hebt behoefte aan meer vrijheid in hoe je je verbindt; wat vastzat in een relatie wil anders.',
+  neptune: 'Je verlangt naar versmelting en ziet een ander door een zachte waas; het vraagt aandacht om te zien wie er werkelijk tegenover je staat.',
+  pluto: 'Hoe je je aan een ander verbindt verandert grondig: je wilt diepte en echtheid, en half werk houdt geen stand.',
+};
+/** Wat een lopende planeet in je vijfde, zevende of achtste huis doet. */
+export const VISIT: Record<string, string> = {
+  venus: 'Venus loopt er nu doorheen: dit gebied voelt lichter en aantrekkelijker.', mars: 'Mars loopt er nu doorheen: meer vuur, initiatief en wrijving in dit gebied.',
+  jupiter: 'Jupiter loopt er nu doorheen: dit gebied groeit, en je durft er meer van te verwachten.', saturn: 'Saturnus loopt er nu doorheen: dit gebied vraagt ernst en keuzes, en je merkt wat echt is.',
+  uranus: 'Uranus loopt er nu doorheen: dit gebied wordt losser, vrijer en onvoorspelbaarder.', neptune: 'Neptunus loopt er nu doorheen: dit gebied wordt zachter en minder duidelijk, met verlangen en soms illusie.',
+  pluto: 'Pluto loopt er nu doorheen: dit gebied verandert grondig, en oppervlakkig blijven lukt er niet.',
+};

@@ -37,15 +37,15 @@ export function Leeswijze({ s }: { s: State }) {
 }
 
 /** Eén doorgang: wat hij doet, hoe sterk hij is en waarom. */
-function Hit({ h, now, c, house, isToday, tz }: { h: ModernHit; now: Date; c: Chart; house: number | null; isToday: boolean; tz: string }) {
+export function Hit({ h, now, c, house, isToday, tz, line, touches }: { h: ModernHit; now: Date; c: Chart; house: number | null; isToday: boolean; tz: string; line?: string; touches?: string }) {
   // Hoe lang het speelt volgt uit de berekende duur, niet uit een vuistregel: ook een snelle planeet kan weken blijven hangen als zij omkeert.
   const stays = h.endsAt ? (isToday ? `Het blijft nog ${span(now, h.endsAt)} binnen de marge.` : `Het staat tot ${fmtY(h.endsAt, tz)} binnen de marge.`) : h.endsAt === null ? 'Het blijft nog meer dan een jaar binnen de marge.' : '';
   const slowNote = h.mover === 'moon' ? 'De Maan is hier in ongeveer een halve dag doorheen: dit is een stemming, geen periode.' : h.slow ? `${NAME_M[h.mover]} is een trage planeet: zo'n doorgang gaat dieper dan een snelle. ${stays}` : stays;
   const returns = !h.applying && !!h.exactAt && h.exactAt.getTime() > now.getTime();
   const course = h.applying ? 'het loopt nog naar exact toe, dus het neemt toe' : returns ? `het neemt nu af, maar ${NAME_M[h.mover]} keert onderweg om en maakt het later opnieuw exact` : 'het is al exact geweest en neemt af';
   return (
-    <Fold title={<span className="col"><span><span className={`dot ${VTONE[h.valence]}`} aria-hidden="true" />{h.mover === h.target && h.kind.angle === 0 ? `${NAME_M[h.mover]}-terugkeer` : `${NAME_M[h.mover]} ${h.kind.name} ${ON_M(h.target)}`}</span><span className="mute small">{TRANSIT[h.mover][h.valence] || TRANSIT[h.mover].flow}</span></span>} hint="Sterkte">
-      <p>Dit raakt {PSY[h.target]}{house ? `, en speelt zich af in het gebied van ${HOUSE_M[house - 1]}` : ''}.</p>
+    <Fold title={<span className="col"><span><span className={`dot ${VTONE[h.valence]}`} aria-hidden="true" />{h.mover === h.target && h.kind.angle === 0 ? `${NAME_M[h.mover]}-terugkeer` : `${NAME_M[h.mover]} ${h.kind.name} ${ON_M(h.target)}`}</span><span className="mute small">{line ?? (TRANSIT[h.mover][h.valence] || TRANSIT[h.mover].flow)}</span></span>} hint="Sterkte">
+      <p>Dit raakt {touches ?? PSY[h.target]}{house ? `, en speelt zich af in het gebied van ${HOUSE_M[house - 1]}` : ''}.</p>
       <Bar value={h.strength} tone={VTONE[h.valence]} />
       <p className="small">{isToday ? timingLine({ strength: h.strength, applying: h.applying, exactAt: h.exactAt, endsAt: h.endsAt }, now) : timingLine({ strength: h.strength, applying: h.applying }, now)}</p>
       <p className="mute small">Waarom deze sterkte: het aspect staat op {num(h.orb)}° van exact, binnen een marge van {num(h.limit)}°. Hoe dichter bij exact, hoe sterker je het voelt; {course}. {slowNote}</p>
@@ -113,19 +113,22 @@ export function ModernDag({ chart, moment, isToday, tz, nav }: { chart: Chart; m
         {D.background.slice(0, 6).map((h, i) => <Hit key={i} h={h} now={moment} c={chart} house={houseOf(h.target)} isToday={isToday} tz={tz} />)}
       </section>
       <p className="mute small">Moderne astrologie beschrijft beleving, geen gebeurtenissen. Het is een duiding, geen bewezen voorspelling en geen psychologisch of medisch advies.</p>
-      <p className="mute small">De ochtendlezing, de planeeturen en de week horen bij de klassieke leeswijze; schakel bovenaan naar Klassiek om ze te zien. De kaart hieronder rekent klassiek en gaat alleen over liefde; haar toon kan afwijken van de dag hierboven.</p>
+      <p className="mute small">De ochtendlezing en de planeeturen horen bij de klassieke leeswijze; schakel bovenaan naar Klassiek om ze te zien. De kaart hieronder rekent klassiek en gaat alleen over liefde; haar toon kan afwijken van de dag hierboven.</p>
     </>
   );
 }
 
-function PassRow({ p, tz, house }: { p: Pass; tz: string; house: number | null }) {
-  const name = p.mover === p.target && p.kind.angle === 0 ? `${NAME_M[p.mover]}-terugkeer` : p.mover === p.target && p.kind.angle === 180 ? `${NAME_M[p.mover]}-oppositie` : `${NAME_M[p.mover]} ${p.kind.name} ${ON_M(p.target)}`;
-  const round = (r: { start: Date | null; end: Date | null }) => `${r.start ? fmtY(r.start, tz) : 'al bezig'} – ${r.end ? fmtY(r.end, tz) : 'na deze twaalf maanden'}`;
+export function PassRow({ p, tz, house, within = 'deze twaalf maanden', line, touches, title }: { p: Pass; tz: string; house: number | null; within?: string; line?: string; touches?: string; title?: string }) {
+  // Een snelle planeet die omkeert of bijna stilstaat blijft weken op een punt hangen in plaats van dagen.
+  const closed = p.rounds.filter((r) => r.start && r.end).reduce((x, r) => x + r.end!.getTime() - r.start!.getTime(), 0);
+  const lingers = p.rounds.length > 1 || p.exact.length > 1 || closed > 6 * 86400000;
+  const name = title ?? (p.mover === p.target && p.kind.angle === 0 ? `${NAME_M[p.mover]}-terugkeer` : p.mover === p.target && p.kind.angle === 180 ? `${NAME_M[p.mover]}-oppositie` : `${NAME_M[p.mover]} ${p.kind.name} ${ON_M(p.target)}`);
+  const round = (r: { start: Date | null; end: Date | null }) => `${r.start ? fmtY(r.start, tz) : 'al bezig'} – ${r.end ? fmtY(r.end, tz) : `tot na ${within}`}`;
   return (
-    <Fold title={<span className="col"><span className="small mute num">{p.exact.length ? p.exact.map((d) => fmtY(d, tz)).join(' · ') : 'al exact geweest'}</span><span><span className={`dot ${VTONE[p.valence]}`} aria-hidden="true" />{name}</span><span className="mute small">{TRANSIT[p.mover][p.valence] || TRANSIT[p.mover].flow}</span></span>} hint="Waarom">
-      <p>Dit raakt {PSY[p.target]}{house ? `, in het gebied van ${HOUSE_M[house - 1]}` : ''}.</p>
+    <Fold title={<span className="col"><span className="small mute num">{p.exact.length ? p.exact.map((d) => fmtY(d, tz)).join(' · ') : 'al exact geweest'}</span><span><span className={`dot ${VTONE[p.valence]}`} aria-hidden="true" />{name}</span><span className="mute small">{line ?? (TRANSIT[p.mover][p.valence] || TRANSIT[p.mover].flow)}</span></span>} hint="Waarom">
+      <p>Dit raakt {touches ?? PSY[p.target]}{house ? `, in het gebied van ${HOUSE_M[house - 1]}` : ''}.</p>
       <p className="small">{p.rounds.length > 1 ? `Voelbaar in rondes: ${p.rounds.map(round).join(' en ')}.` : `Voelbaar: ${round(p.rounds[0])}.`}</p>
-      <p className="mute small">Waarom dit weegt: {NAME_M[p.mover]} is een trage planeet en raakt een punt in je horoscoop tot op de graad. {p.exact.length > 1 ? `Het aspect wordt binnen deze twaalf maanden ${p.exact.length} keer exact, omdat de planeet onderweg omkeert: zo'n thema komt in rondes terug en werkt daardoor dieper.` : p.exact.length === 1 ? 'Binnen deze twaalf maanden wordt het één keer exact.' : 'Het is al exact geweest en ebt nu weg.'} <Chip tone={p.valence === 'friction' ? 'warn' : p.valence === 'flow' ? 'gold' : 'mute'}>{VLABEL[p.valence]}</Chip></p>
+      <p className="mute small">Waarom dit weegt: {['jupiter', 'saturn', 'uranus', 'neptune', 'pluto'].includes(p.mover) ? `${NAME_M[p.mover]} is een trage planeet en raakt een punt in je horoscoop tot op de graad.` : lingers ? `${cap(THE_M(p.mover))} staat rond deze dagen bijna stil of keert om: dit blijft weken hangen in plaats van een paar dagen.` : `${cap(THE_M(p.mover))} beweegt snel: dit speelt een paar dagen rond het exacte moment.`} {p.exact.length > 1 ? `Het aspect wordt binnen ${within} ${p.exact.length} keer exact, omdat de planeet onderweg omkeert: zo'n thema komt in rondes terug en werkt daardoor dieper.` : p.exact.length === 1 ? `Binnen ${within} wordt het één keer exact.` : 'Het is al exact geweest en ebt nu weg.'} <Chip tone={p.valence === 'friction' ? 'warn' : p.valence === 'flow' ? 'gold' : 'mute'}>{VLABEL[p.valence]}</Chip></p>
     </Fold>
   );
 }

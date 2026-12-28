@@ -157,7 +157,7 @@ export type Pass = {
 const TW = (t: Point) => (t === 'sun' || t === 'moon' || t === 'asc' || t === 'mc' ? 1.5 : 1);
 const AW = (ang: number) => (ang === 0 ? 1.3 : ang === 90 || ang === 180 ? 1.15 : ang === 120 ? 0.9 : 0.7);
 /** Doorgangen van de trage planeten over de radix in een periode: elk aspect één keer, met al zijn exacte momenten. */
-export function slowPasses(c: Chart, m: ModernChart, from: Date, to: Date, movers: Body[] = SLOW, limit = 1.5): Pass[] {
+export function slowPasses(c: Chart, m: ModernChart, from: Date, to: Date, movers: Body[] = SLOW, limit = 1.5, STEP: number = DAY): Pass[] {
   const merged = new Map<string, Pass>();
   for (const mover of movers) for (const [target, tl] of Object.entries(m.points) as [Point, number][]) {
     // Een planeet op haar eigen geboortestand hoort erbij: de terugkeer van Jupiter en Saturnus zijn kernmomenten.
@@ -173,11 +173,11 @@ export function slowPasses(c: Chart, m: ModernChart, from: Date, to: Date, mover
         if (hit) { hit.exact.push(...exact.map((x) => new Date(x))); hit.rounds.push(round); }
         else merged.set(key, { mover, target, kind, valence: valence(mover, kind.angle), weight: BASE[mover] * TW(target) * AW(kind.angle), exact: exact.map((x) => new Date(x)), rounds: [round] });
       };
-      for (let t = from.getTime() + DAY; t <= to.getTime() + DAY; t += DAY) {
+      for (let t = from.getTime() + STEP; t <= to.getTime() + STEP; t += STEP) {
         const v = g(t);
-        if (!inside && Math.abs(v) <= limit) { inside = true; exact = []; start = bisect((x) => Math.abs(g(x)) - limit, t - DAY, t); }
-        if (inside && prev > 0 !== v > 0 && Math.abs(v - prev) < 90) { const x = bisect(g, t - DAY, t); if (x >= from.getTime() && x <= to.getTime()) exact.push(x); }
-        if (inside && Math.abs(v) > limit) { emit(bisect((x) => Math.abs(g(x)) - limit, t - DAY, t)); inside = false; }
+        if (!inside && Math.abs(v) <= limit) { inside = true; exact = []; start = bisect((x) => Math.abs(g(x)) - limit, t - STEP, t); }
+        if (inside && prev > 0 !== v > 0 && Math.abs(v - prev) < 90) { const x = bisect(g, t - STEP, t); if (x >= from.getTime() && x <= to.getTime()) exact.push(x); }
+        if (inside && Math.abs(v) > limit) { emit(bisect((x) => Math.abs(g(x)) - limit, t - STEP, t)); inside = false; }
         prev = v;
       }
       if (inside) emit(null);
@@ -280,6 +280,101 @@ export function modernNatal(c: Chart): ModernNatal {
   return {
     placidus: m.placidus, sunSign: signOf(c.lons.sun), moonSign: c.timeKnown ? signOf(c.lons.moon) : null, ascSign: c.ascSign,
     planets, aspects, elements, modes, missingElement: min === 0 ? elements.indexOf(0) : null, strongElement,
+  };
+}
+
+
+export type ModernMonth = {
+  days: { date: Date; tone: ModernTone; flow: number; friction: number }[];
+  /** Exacte doorgangen van Zon, Mercurius, Venus en Mars in de periode, de zwaarste; en de trage die in de periode exact worden. */
+  passes: Pass[];
+  lunations: { at: Date; full: boolean; sign: number; house: number | null; eclipse: boolean }[];
+  stations: { planet: Body; at: Date; retro: boolean; sign: number; house: number | null }[];
+};
+const monthCache = new Map<string, ModernMonth>();
+
+/** De komende dertig dagen in de moderne leeswijze: de toon per dag, de exacte doorgangen, de lunaties en de omkeerpunten. */
+export function modernMonth(c: Chart, from: Date, tz: string, dayKey: string): ModernMonth {
+  const pr = c.profile, key = [pr.date, pr.time, pr.lat, pr.lng, tz, dayKey].join('|');
+  const cached = monthCache.get(key); if (cached) return cached;
+  // Dertig hele kalenderdagen in de tijdzone van de gebruiker, zodat de lijsten bij de kalender passen en niet afhangen van het uur van openen.
+  const m = modernChart(c), p = parts(from, tz), start = zonedToUtc(p.y, p.m, p.d, 0, 0, tz), to = zonedToUtc(p.y, p.m, p.d + 30, 0, 0, tz);
+  const days = Array.from({ length: 30 }, (_, i) => { const d = zonedToUtc(p.y, p.m, p.d + i, 12, 0, tz), x = modernDay(c, d, false, tz); return { date: d, tone: x.tone, flow: x.flow, friction: x.friction }; });
+  // Snelle planeten binnen één graad, in stappen van zes uur zodat ook Mercurius niet over een venster heen springt.
+  const fast = slowPasses(c, m, start, to, ['sun', 'mercury', 'venus', 'mars'], 1, DAY / 4).filter((x) => x.exact.length > 0);
+  const slow = slowPasses(c, m, start, to).filter((x) => x.exact.length > 0);
+  const passes = [...slow, ...fast.sort((a, b) => b.weight - a.weight).slice(0, 14)].sort((a, b) => a.exact[0].getTime() - b.exact[0].getTime());
+  const lunations: ModernMonth['lunations'] = [];
+  const ecl: number[] = [];
+  let le = A.SearchLunarEclipse(new Date(start.getTime() - 2 * DAY)); while (le.peak.date.getTime() <= to.getTime()) { if (le.kind !== 'penumbral') ecl.push(le.peak.date.getTime()); le = A.NextLunarEclipse(le.peak); }
+  let se = A.SearchGlobalSolarEclipse(new Date(start.getTime() - 2 * DAY)); while (se.peak.date.getTime() <= to.getTime()) { ecl.push(se.peak.date.getTime()); se = A.NextGlobalSolarEclipse(se.peak); }
+  for (const phase of [0, 180]) {
+    let cur = start;
+    for (let guard = 0; guard < 4; guard++) {
+      const hit = A.SearchMoonPhase(phase, cur, 40); if (!hit || hit.date.getTime() >= to.getTime()) break;
+      const l = lon('moon', hit.date);
+      lunations.push({ at: hit.date, full: phase === 180, sign: signOf(l), house: m.house(l), eclipse: ecl.some((e) => Math.abs(e - hit.date.getTime()) < DAY) });
+      cur = new Date(hit.date.getTime() + 20 * DAY);
+    }
+  }
+  lunations.sort((a, b) => a.at.getTime() - b.at.getTime());
+  const stations: ModernMonth['stations'] = [];
+  for (const planet of ['mercury', 'venus', 'mars'] as Body[]) {
+    let prev = speed(planet, start);
+    for (let t = start.getTime() + DAY; t <= to.getTime(); t += DAY) {
+      const v = speed(planet, new Date(t));
+      if (v > 0 !== prev > 0) { const at = bisect((x) => speed(planet, new Date(x)), t - DAY, t), l = lon(planet, new Date(at)); stations.push({ planet, at: new Date(at), retro: v < 0, sign: signOf(l), house: m.house(l) }); }
+      prev = v;
+    }
+  }
+  const out = { days, passes, lunations, stations };
+  if (monthCache.size > 6) monthCache.clear(); monthCache.set(key, out);
+  return out;
+}
+
+export type LoveHouse = { n: 5 | 7 | 8; sign: number; ruler: Body; rulerSign: number; rulerHouse: number | null; planets: Body[] };
+export type ModernLove = {
+  venus: { sign: number; house: number | null; retro: boolean }; mars: { sign: number; house: number | null };
+  moonSign: number | null; descSign: number | null;
+  houses: LoveHouse[];
+  /** Aspecten in de radix waar Venus of Mars bij betrokken is. */
+  aspects: NatalAspect[];
+  /** Wat nu je Venus, Mars of Maan raakt, en welke planeten nu door je vijfde, zevende of achtste huis lopen. */
+  now: ModernHit[]; visiting: { body: Body; house: 5 | 7 | 8; until: Date | null }[];
+  /** Trage doorgangen over Venus, Mars, Maan en de as ascendant-descendant in de komende twaalf maanden. */
+  year: Pass[];
+};
+
+/** Liefde in de moderne leeswijze: Venus, Mars en Maan, de huizen van verliefdheid, partnerschap en intimiteit, en wat ze nu raakt. */
+export function modernLove(c: Chart, now: Date, dayKey: string): ModernLove {
+  const m = modernChart(c), n = modernNatal(c);
+  const vl = natalLon(c, 'venus'), ml = natalLon(c, 'mars');
+  const houses: LoveHouse[] = [];
+  if (m.cusps) for (const hn of [5, 7, 8] as const) {
+    const sign = signOf(m.cusps[hn - 1]), ruler = MODERN_RULER[sign], rl = natalLon(c, ruler);
+    houses.push({ n: hn, sign, ruler, rulerSign: signOf(rl), rulerHouse: m.house(rl), planets: n.planets.filter((x) => x.house === hn).map((x) => x.body) });
+  }
+  const hits = modernHits(c, m, now, true).filter((h) => h.target === 'venus' || h.target === 'mars' || h.target === 'moon');
+  const visiting: ModernLove['visiting'] = [];
+  if (m.cusps) for (const body of ['venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as Body[]) {
+    const h = m.house(lon(body, now));
+    if (h !== 5 && h !== 7 && h !== 8) continue;
+    // Tot wanneer: de laatste dag in dit huis, ook als de planeet onderweg omkeert en er binnen vier maanden in terugkomt.
+    // Huizen zijn ongelijk van grootte, dus de duur volgt uit de berekening en niet uit een vuistregel. Verder dan drie jaar kijken we niet.
+    const t0 = Math.floor(now.getTime() / DAY) * DAY;
+    let last = t0, until: Date | null = null;
+    for (let t = t0 + DAY; t <= t0 + 1100 * DAY; t += DAY) {
+      if (m.house(lon(body, new Date(t))) === h) last = t;
+      else if (t - last > 120 * DAY) { until = new Date(last); break; }
+    }
+    visiting.push({ body, house: h, until });
+  }
+  visiting.sort((a, b) => a.house - b.house);
+  const year = modernYearCached(c, now, dayKey).passes.filter((p) => p.target === 'venus' || p.target === 'mars' || p.target === 'moon' || (p.target === 'asc' && (p.kind.angle === 180 || p.kind.angle === 0)));
+  return {
+    venus: { sign: signOf(vl), house: m.house(vl), retro: c.retro.venus }, mars: { sign: signOf(ml), house: m.house(ml) },
+    moonSign: c.timeKnown ? signOf(c.lons.moon) : null, descSign: c.ascSign === null ? null : (c.ascSign + 6) % 12,
+    houses, aspects: n.aspects.filter((a) => a.a === 'venus' || a.a === 'mars' || a.b === 'venus' || a.b === 'mars'), now: hits, visiting, year,
   };
 }
 

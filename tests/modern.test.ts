@@ -3,7 +3,7 @@ import * as A from 'astronomy-engine';
 import { computeChart } from '../src/core/chart';
 import { placidus, houseIn, modernChart, modernDay, modernYear, modernNatal, slowPasses, valence, transitOrb, BODIES } from '../src/core/modern';
 import { dayFacts } from '../src/core/day';
-import { lon, norm } from '../src/core/astro';
+import { lon, norm, speed } from '../src/core/astro';
 import { wrap } from '../src/core/aspects';
 import { zonedToUtc } from '../src/core/tz';
 import { P, NIGHT, SOUTH, O, NOW } from './profile';
@@ -118,5 +118,30 @@ describe('modern jaar en radix', () => {
     expect(n.elements.reduce((a, b) => a + b, 0)).toBeCloseTo(2 + 2 + 5 + 1.5 + 1, 6); expect(n.elements.reduce((a, b) => a + b, 0)).toBeCloseTo(n.modes.reduce((a, b) => a + b, 0), 6);
     expect(BODIES).toHaveLength(10);
     const u = modernNatal(computeChart({ ...P, time: null })); expect(u.planets).toHaveLength(9); expect(u.moonSign).toBeNull(); expect(u.ascSign).toBeNull();
+  });
+});
+
+import { modernMonth, modernLove } from '../src/core/modern';
+describe('moderne maand en liefde', () => {
+  const c = computeChart(P);
+  it('maand: dertig dagen met een toon, lunaties en doorgangen binnen de periode en op volgorde', () => {
+    const M = modernMonth(c, NOW, P.tz, 'test-maand'), end = NOW.getTime() + 30 * 86400000;
+    expect(M.days.length).toBe(30);
+    expect(M.lunations.length).toBeGreaterThanOrEqual(2); expect(M.lunations.length).toBeLessThanOrEqual(3);
+    for (const l of M.lunations) { expect(l.at.getTime()).toBeGreaterThan(NOW.getTime()); expect(l.at.getTime()).toBeLessThanOrEqual(end); const el = norm(lon('moon', l.at) - lon('sun', l.at)); expect(Math.abs(wrap(el - (l.full ? 180 : 0)))).toBeLessThan(0.05); }
+    for (let i = 1; i < M.passes.length; i++) expect(M.passes[i].exact[0].getTime()).toBeGreaterThanOrEqual(M.passes[i - 1].exact[0].getTime());
+    const m = modernChart(c);
+    for (const p of M.passes) for (const x of p.exact) { expect(x.getTime()).toBeLessThanOrEqual(end); expect(Math.abs(Math.abs(wrap(lon(p.mover, x) - m.points[p.target]!)) - p.kind.angle)).toBeLessThan(0.01); }
+    for (const s of M.stations) expect(Math.abs(speed(s.planet, s.at))).toBeLessThan(0.002);
+  });
+  it('liefde: huizen 5, 7 en 8 met hun heerser; aspecten en doorgangen gaan over Venus, Mars of Maan', () => {
+    const L = modernLove(c, NOW, 'test-liefde');
+    expect(L.houses.map((h) => h.n)).toEqual([5, 7, 8]);
+    expect(L.descSign).toBe((c.ascSign! + 6) % 12);
+    for (const a of L.aspects) expect(['venus', 'mars'].some((x) => a.a === x || a.b === x)).toBe(true);
+    for (const h of L.now) expect(['venus', 'mars', 'moon']).toContain(h.target);
+    for (const p of L.year) expect(['venus', 'mars', 'moon', 'asc']).toContain(p.target);
+    const NT = modernLove(computeChart({ ...P, time: null }), NOW, 'test-liefde');
+    expect(NT.houses.length).toBe(0); expect(NT.descSign).toBeNull(); expect(NT.moonSign).toBeNull(); expect(NT.visiting.length).toBe(0);
   });
 });

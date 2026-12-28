@@ -51,7 +51,7 @@ export function Instellingen({ s, active, onEdit, onAdd }: { s: State; active: P
         <Card tone="mod">
           <label className="switch" htmlFor="modern"><span className="col"><span>Moderne leeswijze</span><span className="mute small">Tien planeten, Placidus-huizen en een psychologische duiding. Uit: klassiek.</span></span><input id="modern" type="checkbox" checked={s.modern} onChange={(e) => setState({ modern: e.target.checked })} /></label>
           <div className="rule" />
-          <p className="mute small">Dezelfde schakelaar staat bovenaan Vandaag en Radix. Modern geldt voor Dag, Jaar, Radix en de huizen op het scherm Maan. Maand, Jaren, Liefde, de planeeturen en de ochtendlezing bestaan alleen klassiek.</p>
+          <p className="mute small">Dezelfde schakelaar staat bovenaan Vandaag en Radix. Modern geldt voor Dag, Maand, Jaar, Liefde, Radix en de huizen op het scherm Maan. Jaren, de planeeturen en de ochtendlezing bestaan alleen klassiek.</p>
         </Card>
       </section>
 
