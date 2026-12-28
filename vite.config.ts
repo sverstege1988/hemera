@@ -26,5 +26,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['tests/**/*.test.ts'] },
+  // Enkele tests rekenen een heel jaar door; op een trage bouwmachine duurt dat langer dan de standaard van vijf seconden.
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 60000 },
 });
