@@ -47,11 +47,11 @@ export function Instellingen({ s, active, onEdit, onAdd }: { s: State; active: P
       </section>
 
       <section className="stack">
-        <h2>Moderne laag</h2>
+        <h2>Leeswijze</h2>
         <Card tone="mod">
-          <label className="switch" htmlFor="modern"><span className="col"><span>Toon moderne astrologie</span><span className="mute small">Uranus, Neptunus, Pluto en een psychologische duiding</span></span><input id="modern" type="checkbox" checked={s.modern} onChange={(e) => setState({ modern: e.target.checked })} /></label>
+          <label className="switch" htmlFor="modern"><span className="col"><span>Moderne leeswijze</span><span className="mute small">Tien planeten, Placidus-huizen en een psychologische duiding. Uit: klassiek.</span></span><input id="modern" type="checkbox" checked={s.modern} onChange={(e) => setState({ modern: e.target.checked })} /></label>
           <div className="rule" />
-          <p className="mute small">Verschijnt als apart blok onder het klassieke rapport. Het oordeel van de dag, de uren en de tijdheren blijven klassiek.</p>
+          <p className="mute small">Dezelfde schakelaar staat bovenaan Vandaag en Radix. Modern geldt voor Dag, Jaar, Radix en de huizen op het scherm Maan. Maand, Jaren, Liefde, de planeeturen en de ochtendlezing bestaan alleen klassiek.</p>
         </Card>
       </section>
 

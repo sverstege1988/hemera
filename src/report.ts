@@ -35,7 +35,8 @@ export function timingLine(i: Pick<Item, 'applying' | 'exactAt' | 'endsAt' | 'st
   const bits: string[] = [];
   if (i.strength !== undefined) bits.push(i.strength > 0.95 ? 'Exact' : i.strength > 0.6 ? 'Sterk' : i.strength > 0.3 ? 'Matig' : 'Zwak');
   if (i.applying !== undefined) bits.push(i.applying ? 'wordt sterker' : 'neemt af');
-  if (i.exactAt && i.exactAt.getTime() > now.getTime()) bits.push(`exact over ${span(now, i.exactAt)}`);
+  // Neemt het aspect nu af maar wordt het later toch nog exact, dan keert de planeet onderweg om en komt zij terug.
+  if (i.exactAt && i.exactAt.getTime() > now.getTime()) bits.push(i.applying === false ? `komt terug: opnieuw exact over ${span(now, i.exactAt)}` : `exact over ${span(now, i.exactAt)}`);
   if (i.endsAt) bits.push(`voorbij over ${span(now, i.endsAt)}`);
   else if (i.endsAt === null && i.strength !== undefined) bits.push('duurt nog meer dan een jaar');
   return bits.join(' · ');

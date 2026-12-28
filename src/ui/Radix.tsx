@@ -1,14 +1,15 @@
 import type { Chart } from '../core/chart';
 import { houseOf, ascLord } from '../core/chart';
-import { PLANETS, OUTER, type Planet, sunEvent, DAY } from '../core/astro';
+import { PLANETS, type Planet, sunEvent, DAY } from '../core/astro';
 import { profection, releasing } from '../core/timelords';
 import { SIGNS, RULER, fmtLon, signOf } from '../core/zodiac';
-import { NAME, PLACES, MOON_PHASE, SOURCES, SUN_SIGN_MODERN } from '../texts/nl';
+import { NAME, PLACES, MOON_PHASE, SOURCES } from '../texts/nl';
 import { plainChart, fmtShort, lifeAreas, planetLines } from '../report';
 import { Fold, Chip } from './common';
 import { parts } from '../core/tz';
 import { Card, Eyebrow, Row, Src } from './common';
 import type { State } from '../store';
+import { Leeswijze, ModernRadix } from './Modern';
 
 const DIGN_NL: Record<string, string> = { domicilie: 'eigen huis', verhoging: 'verhoging', tripliciteit: 'tripliciteit', termen: 'eigen termen', decaan: 'eigen decaan', ballingschap: 'ballingschap', val: 'in val' };
 
@@ -38,8 +39,11 @@ export function Radix({ chart: c, s }: { chart: Chart; s: State }) {
   };
   const al = ascLord(c);
 
+  if (s.modern) return <><Leeswijze s={s} /><ModernRadix chart={c} /></>;
+
   return (
     <>
+      <Leeswijze s={s} />
       <header className="head">
         <Eyebrow>Radix · {p.name}</Eyebrow>
         <h1>{c.ascSign !== null ? `${SIGNS[c.ascSign]} rijst, bij ${c.isDay ? 'dag' : 'nacht'}` : `Zon in ${SIGNS[signOf(c.lons.sun)]}`}</h1>
@@ -131,17 +135,6 @@ export function Radix({ chart: c, s }: { chart: Chart; s: State }) {
         </Card>
       </section>
 
-      {s.modern && (
-        <section className="stack">
-          <h2>Moderne laag</h2>
-          <Card tone="mod">
-            <Eyebrow tone="mod">Staat los van de klassieke duiding</Eyebrow>
-            <p>Zonneteken {SIGNS[signOf(c.lons.sun)]}: {SUN_SIGN_MODERN[signOf(c.lons.sun)]}.</p>
-            {OUTER.map((o) => <Row key={o} label={NAME[o]} value={`${fmtLon(c.outer[o])}${c.outerRetro[o] ? ' ℞' : ''}`} />)}
-            <p className="mute small">Deze drie besturen geen tekens en tellen niet mee in secte, tijdheren of het oordeel van de dag.</p>
-          </Card>
-        </section>
-      )}
     </>
   );
 }

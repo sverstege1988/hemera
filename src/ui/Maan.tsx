@@ -2,11 +2,14 @@ import { useMemo } from 'react';
 import type { Chart } from '../core/chart';
 import { houseOf } from '../core/chart';
 import { lunation, type MoonPoint } from '../core/moon';
+import { lon } from '../core/astro';
 import { SIGNS, SIGN_GLYPH, fmtLon } from '../core/zodiac';
 import { placeFull, MOON_PHASE, MOON_HIDDEN, PHASE_CLASSIC, PHASE_MODERN, WEEKDAYS } from '../texts/nl';
 import { fmtShort, span } from '../report';
 import { clock, parts } from '../core/tz';
 import { Card, Eyebrow, Row, Src } from './common';
+import { MOON_DAY, NEW_MOON, FULL_MOON, HOUSE_M } from '../texts/modern';
+import { modernChart } from '../core/modern';
 
 /** De maanschijf zoals zij er op het noordelijk halfrond uitziet: wassend is de rechterkant verlicht. */
 function Disc({ angle, size = 120 }: { angle: number; size?: number }) {
@@ -29,14 +32,18 @@ export function Maan({ chart, now, tz, modern }: { chart: Chart; now: Date; tz: 
   const memo = useMemo(() => lunation(now), [Math.floor(now.getTime() / 600000)]);
   const L = now.getTime() >= memo.nextNew.at.getTime() ? lunation(now) : memo;
   const phaseName = MOON_PHASE(L.angle), Phase = phaseName.charAt(0).toUpperCase() + phaseName.slice(1);
-  const topic = (l: number) => { const h = houseOf(chart, l); return h ? placeFull(h) : null; };
-  const house = (l: number) => { const h = houseOf(chart, l); return h ? `, je ${h}e plaats` : ''; };
+  // Modern rekent met Placidus-huizen en moderne huisbetekenissen, klassiek met hele tekens als plaatsen; zo noemt dit scherm hetzelfde huis als de dag.
+  const mh = useMemo(() => (modern ? modernChart(chart).house : null), [chart, modern]);
+  const hOf = (l: number) => (mh ? mh(l) : houseOf(chart, l));
+  const topic = (l: number) => { const h = hOf(l); return h ? (mh ? HOUSE_M[h - 1] : placeFull(h)) : null; };
+  const house = (l: number) => { const h = hOf(l); return h ? `, je ${h}e ${mh ? 'huis' : 'plaats'}` : ''; };
   const dateOf = (d: Date) => `${WEEKDAYS[parts(d, tz).weekday].toLowerCase()} ${fmtShort(d, tz)}, ${clock(d, tz)}`;
   const moments: [string, MoonPoint][] = [['Nieuwe Maan', L.newMoon], ['Eerste kwartier', L.firstQuarter], ['Volle Maan', L.fullMoon], ['Laatste kwartier', L.lastQuarter], ['Volgende Nieuwe Maan', L.nextNew]];
   const next = moments.find(([, m]) => m.at.getTime() > now.getTime()) ?? moments[moments.length - 1];
   const cur = L.signs[0], leaves = L.signs[1]?.from;
   const total = L.nextNew.at.getTime() - L.newMoon.at.getTime(), frac = (now.getTime() - L.newMoon.at.getTime()) / total;
   const newTopic = topic(L.newMoon.lon), fullTopic = topic(L.fullMoon.lon);
+  const moonLon = lon('moon', now);
 
   return (
     <>
@@ -62,7 +69,7 @@ export function Maan({ chart, now, tz, modern }: { chart: Chart; now: Date; tz: 
           {[0.25, 0.5, 0.75].map((x) => <span key={x} className="cycletick" style={{ left: `${x * 100}%` }} />)}
         </div>
         <div className="cyclelabels"><span>nieuw</span><span>eerste kwartier</span><span>vol</span><span>laatste kwartier</span><span>nieuw</span></div>
-        {topic(lonNow(L)) && <p>De Maan loopt nu door je {houseOf(chart, lonNow(L))}e plaats: {topic(lonNow(L))}.</p>}
+        {topic(moonLon) && <p>De Maan loopt nu door je {hOf(moonLon)}e {mh ? 'huis' : 'plaats'}: {topic(moonLon)}.</p>}
       </Card>
 
       <section className="stack">
@@ -75,10 +82,13 @@ export function Maan({ chart, now, tz, modern }: { chart: Chart; now: Date; tz: 
         </Card>
         <Card tone="mod">
           <Eyebrow tone="mod">Moderne maanpraktijk (moonology) · staat los van het oordeel van de dag</Eyebrow>
-          <p>{PHASE_MODERN[L.phase]}</p>
-          {newTopic && <p className="mute">Deze cyclus begon met een Nieuwe Maan in {SIGNS[L.newMoon.sign]}{house(L.newMoon.lon)}. In deze praktijk gaan je intenties van deze maand dan over {newTopic}.</p>}
-          {fullTopic && <p className="mute">De Volle Maan valt in {SIGNS[L.fullMoon.sign]}{house(L.fullMoon.lon)}. In deze praktijk hoort het loslaten dan bij {fullTopic}.</p>}
-          {!modern && <p className="small mute">De rest van de moderne laag (Uranus, Neptunus, Pluto) staat uit; die zet je aan bij Instellingen.</p>}
+          <p className="lead">{PHASE_MODERN[L.phase]}</p>
+          <p>{MOON_DAY[cur.sign]}</p>
+          <div className="rule" />
+          <p><strong>De Nieuwe Maan van deze cyclus viel in {SIGNS[L.newMoon.sign]}.</strong> Het thema voor je intenties: {NEW_MOON[L.newMoon.sign]}.{newTopic ? ` Bij jou viel zij in ${house(L.newMoon.lon).replace(', ', '')}: je intenties van deze maand raken ook aan ${newTopic}.` : ''}</p>
+          <p><strong>De Volle Maan {L.fullMoon.at.getTime() < now.getTime() ? 'viel' : 'valt'} in {SIGNS[L.fullMoon.sign]}.</strong> Wat je dan mag loslaten: {FULL_MOON[L.fullMoon.sign]}.{fullTopic ? ` Bij jou in ${house(L.fullMoon.lon).replace(', ', '')}: het loslaten raakt aan ${fullTopic}.` : ''}</p>
+          <p><strong>De volgende Nieuwe Maan valt in {SIGNS[L.nextNew.sign]}</strong>, op {dateOf(L.nextNew.at)}. Dan gaat het om {NEW_MOON[L.nextNew.sign]}.</p>
+          {!modern && <p className="small mute">Je leest nu klassiek. Schakel bovenaan naar Modern om de Maan van elke dag ook in je dagrapport te zien.</p>}
           <Src>Intenties bij Nieuwe Maan en loslaten bij Volle Maan zijn een moderne praktijk, bekend geworden door onder meer het boek Moonology van Yasmin Boland (2016). De teksten hier zijn een eigen samenvatting.</Src>
         </Card>
       </section>
@@ -102,7 +112,7 @@ export function Maan({ chart, now, tz, modern }: { chart: Chart; now: Date; tz: 
           {L.signs.map((s, i) => (
             <div className={`mrow ${i === 0 ? 'on' : ''}`} key={i}>
               <span className="mute small num">{i === 0 ? 'nu' : dateOf(s.from)}</span>
-              <span className="col"><strong>{SIGN_GLYPH[s.sign]} {SIGNS[s.sign]}</strong>{topic(s.sign * 30 + 1) && <span className="mute small">{houseOf(chart, s.sign * 30 + 1)}e plaats: {topic(s.sign * 30 + 1)}</span>}</span>
+              <span className="col"><strong>{SIGN_GLYPH[s.sign]} {SIGNS[s.sign]}</strong>{!mh && topic(s.sign * 30 + 1) && <span className="mute small">{houseOf(chart, s.sign * 30 + 1)}e plaats: {topic(s.sign * 30 + 1)}</span>}</span>
             </div>
           ))}
         </Card>
@@ -111,4 +121,3 @@ export function Maan({ chart, now, tz, modern }: { chart: Chart; now: Date; tz: 
     </>
   );
 }
-const lonNow = (L: { signs: { sign: number }[] }) => L.signs[0].sign * 30 + 1;

@@ -15,6 +15,7 @@ import { Maan } from './Maan';
 import { Jaren } from './Jaren';
 import { Liefde } from './Liefde';
 import { LiefdeDag } from './LiefdeDag';
+import { Leeswijze, ModernDag, ModernJaar } from './Modern';
 
 type Reading = { profile: string; date: string; title?: string; paragraphs: string[]; generatedAt?: string };
 
@@ -61,7 +62,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   const [reading, setReading] = useState<Reading | null>(null);
   useEffect(() => {
     let live = true; setReading(null);
-    if (!s.aiReading || offset > 0 || !p.readingCode) return;
+    if (!s.aiReading || offset > 0 || !p.readingCode || s.modern) return;
     (async () => {
       try {
         const res = await fetch(`${import.meta.env.BASE_URL}reports/${f.key}.json`, { cache: 'no-cache' });
@@ -71,7 +72,7 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
       } catch { /* geen verbinding of geen lezing: het rapport uit vaste regels volstaat */ }
     })();
     return () => { live = false; };
-  }, [f.key, s.aiReading, offset, p.id, p.readingCode]);
+  }, [f.key, s.aiReading, offset, p.id, p.readingCode, s.modern]);
 
   const maxAbs = Math.max(0.6, ...week.map((d) => Math.abs(d.score)));
   const best = week.reduce((a, b) => (b.score > a.score ? b : a)), worst = week.reduce((a, b) => (b.score < a.score ? b : a));
@@ -82,24 +83,20 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
   // De rij is breder dan het scherm: schuif de gekozen knop in beeld.
   const segRef = useRef<HTMLDivElement>(null);
   useEffect(() => { segRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }, [view]);
-  const seg = (
+  const seg = (<>
+    <Leeswijze s={s} />
     <div className="seg scroll" role="group" aria-label="Onderdeel" ref={segRef}>
       {(['dag', 'maand', 'jaar', 'jaren', 'maan', 'liefde'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => { setView(v); window.scrollTo(0, 0); }}>{v === 'dag' ? 'Dag' : v === 'maand' ? 'Maand' : v === 'jaar' ? 'Jaar' : v === 'jaren' ? 'Jaren' : v === 'maan' ? 'Maan' : 'Liefde'}</button>)}
     </div>
-  );
-  if (view === 'maand') return <>{seg}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
-  if (view === 'jaar') return <>{seg}<Jaar chart={chart} now={now} /></>;
-  if (view === 'jaren') return <>{seg}<Jaren chart={chart} now={now} /></>;
+  </>);
+  const onlyClassic = s.modern ? <p className="mute small">Dit overzicht bestaat alleen in de klassieke leeswijze; voor de moderne kijk je bij Dag en Jaar.</p> : null;
+  if (view === 'maand') return <>{seg}{onlyClassic}<Maand chart={chart} loc={loc} now={now} days={days} onPick={(i) => { setOffset(i); setView('dag'); window.scrollTo(0, 0); }} /></>;
+  if (view === 'jaar') return <>{seg}{s.modern ? <ModernJaar chart={chart} now={now} /> : <Jaar chart={chart} now={now} />}</>;
+  if (view === 'jaren') return <>{seg}{onlyClassic}<Jaren chart={chart} now={now} /></>;
   if (view === 'liefde') return <>{seg}<Liefde chart={chart} now={now} direct={s.direct} today={<LiefdeDag chart={chart} f={dayFacts(chart, now, { ...loc, timing: false, modern: false })} moment={now} isToday direct={s.direct} hideTransits />} /></>;
   if (view === 'maan') return <>{seg}<Maan chart={chart} now={now} tz={loc.tz} modern={s.modern} /></>;
 
-  return (
-    <>
-      {seg}
-      <header className="head">
-        <Eyebrow>{r.dateLine} · {DAY_OF[wd]}</Eyebrow>
-        <h1>{say(r.headline)}</h1>
-        <p className="mute">{say(r.sub)}</p>
+  const dayNav = (<>
         <div className="daynav">
           <button className="link" disabled={f.key <= p.date} onClick={() => setOffset(offset - 1)}>Vorige dag</button>
           {offset !== 0 && <button className="link" onClick={() => setOffset(0)}>Naar vandaag</button>}
@@ -111,6 +108,17 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
             onChange={(e) => { const v = e.target.value; setDraft(v); if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= p.date && v <= '2200-12-31') setPick(v === dayKey(now, loc.tz) ? null : v); }}
             onBlur={() => setDraft('')} />
         </div>
+  </>);
+  if (s.modern) return <>{seg}<ModernDag chart={chart} moment={moment} isToday={offset === 0} tz={loc.tz} nav={dayNav} /><LiefdeDag chart={chart} f={f} moment={moment} isToday={offset === 0} direct={s.direct} onMore={() => { setView('liefde'); window.scrollTo(0, 0); }} /></>;
+
+  return (
+    <>
+      {seg}
+      <header className="head">
+        <Eyebrow>{r.dateLine} · {DAY_OF[wd]}</Eyebrow>
+        <h1>{say(r.headline)}</h1>
+        <p className="mute">{say(r.sub)}</p>
+        {dayNav}
       </header>
 
       <Card tone="gold">
@@ -197,23 +205,6 @@ export function Vandaag({ chart, s, go }: { chart: Chart; s: State; go: (tab: st
         {f.items.map((it) => <ItemFold key={it.key} it={{ ...it, plain: say(it.plain) }} now={moment} />)}
         <p className="mute small">De Maan: {SIGNS[signOf(f.moon.lon)]}, {MOON_PHASE(f.moon.phase)}.</p>
       </section>
-
-      {s.modern && (
-        <section className="stack">
-          <h2>Moderne laag</h2>
-          <Card tone="mod">
-            <Eyebrow tone="mod">Moderne astrologie · staat los van het oordeel hierboven</Eyebrow>
-            {f.modern.length === 0 && <p>Vandaag raken Uranus, Neptunus en Pluto geen van je geboortestanden nauw.</p>}
-            {f.modern.map((m, i) => (
-              <div className="moditem" key={i}>
-                <strong>{m.title} {m.exact && <span className="mod small">exact</span>}</strong>
-                <p className="mute">{m.text}</p>
-              </div>
-            ))}
-            <Src>Uranus, Neptunus en Pluto, met een marge van 2 graden. Aan of uit via Instellingen.</Src>
-          </Card>
-        </section>
-      )}
 
       {offset <= 0 && (
         <Card>

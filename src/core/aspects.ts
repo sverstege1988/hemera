@@ -52,7 +52,7 @@ function scan(a: Body, tgt: Target, off: number, limit: number, now: Date): { ex
  * Aspecten van lopende planeten op vaste (radix) punten of op elkaar.
  * natal: lengtes van de radix; null = onderling tussen de lopende planeten.
  */
-export function findAspects(bodies: readonly Body[], now: Date, natal: Partial<Record<Body | 'asc', number>> | null, timing = false): Aspect[] {
+export function findAspects(bodies: readonly Body[], now: Date, natal: Partial<Record<Body | 'asc', number>> | null, timing = false, limitOf?: (a: Body) => number): Aspect[] {
   const out: Aspect[] = [];
   const soon = new Date(now.getTime() + DAY / 48);
   const targets: Target[] = natal
@@ -61,7 +61,8 @@ export function findAspects(bodies: readonly Body[], now: Date, natal: Partial<R
   bodies.forEach((a, i) => {
     targets.forEach((tgt, j) => {
       if (!natal && j <= i) return;
-      const limit = natal ? (a === 'moon' ? 13 : 3) : orbLimit(a, tgt.id);
+      // De klassieke marge, tenzij de aanroeper een eigen marge per lopende planeet meegeeft (de moderne leeswijze).
+      const limit = limitOf ? limitOf(a) : natal ? (a === 'moon' ? 13 : 3) : orbLimit(a, tgt.id);
       for (const kind of ASPECTS) for (const off of offsetsOf(kind)) {
         const orb = Math.abs(wrap(lon(a, now) - tgt.at(now) - off));
         if (orb > limit) continue;
